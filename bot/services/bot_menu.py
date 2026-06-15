@@ -9,40 +9,27 @@ from aiogram.types import (
 from bot.config import settings
 
 
+# Видимые в меню Telegram (~8); остальное — reply «Ещё» и /help
 PRIVATE_COMMANDS = [
     BotCommand(command="start", description="Главное меню"),
     BotCommand(command="list", description="Активные напоминания"),
-    BotCommand(command="history", description="История за сегодня"),
-    BotCommand(command="journal", description="Дневник дня"),
-    BotCommand(command="stats", description="Статистика за месяц"),
-    BotCommand(command="settings", description="Настройки отложить"),
-    BotCommand(command="status", description="Статус"),
-    BotCommand(command="search", description="Поиск по тексту"),
-    BotCommand(command="cancel", description="Отменить режим"),
-    BotCommand(command="edit", description="Изменить напоминание"),
-    BotCommand(command="delete", description="Удалить напоминание"),
     BotCommand(command="menu", description="Показать кнопки"),
+    BotCommand(command="settings", description="Настройки отложения"),
     BotCommand(command="timezone", description="Часовой пояс"),
-    BotCommand(command="export", description="Экспорт в JSON"),
-    BotCommand(command="import", description="Импорт из JSON"),
-    BotCommand(command="about", description="О боте"),
-    BotCommand(command="author", description="Разработчик"),
     BotCommand(command="help", description="Справка"),
-    BotCommand(command="ping", description="Проверка работы"),
+    BotCommand(command="cancel", description="Отменить режим"),
+    BotCommand(command="about", description="О боте"),
 ]
 
 COLLECTIVE_COMMANDS = [
     BotCommand(command="remind", description="Создать напоминание"),
     BotCommand(command="list", description="Активные напоминания"),
     BotCommand(command="edit", description="Изменить напоминание"),
-    BotCommand(command="delete", description="Удалить своё напоминание"),
+    BotCommand(command="delete", description="Удалить своё"),
+    BotCommand(command="status", description="Статус и шпаргалка"),
     BotCommand(command="pause", description="Пауза"),
-    BotCommand(command="resume", description="Возобновить"),
     BotCommand(command="timezone", description="Часовой пояс чата"),
-    BotCommand(command="status", description="Статус чата"),
-    BotCommand(command="clear", description="Удалить все в чате"),
     BotCommand(command="help", description="Справка"),
-    BotCommand(command="ping", description="Проверка"),
 ]
 
 CHANNEL_COMMANDS = [

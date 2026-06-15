@@ -1,6 +1,6 @@
 # Документация bot_reminder
 
-Оглавление **v3.46.4** · ✅ **[Проект завершён (v1.0)](PROJECT-COMPLETE.md)** · [v1.0-final-status](v1.0-final-status.md)
+Оглавление **v3.47.0** · ✅ **[Проект завершён (v1.0)](PROJECT-COMPLETE.md)** · [v1.0-final-status](v1.0-final-status.md)
 
 ## Начало работы
 
@@ -8,7 +8,7 @@
 |----------|----------|
 | [../README.md](../README.md) | Обзор, установка, команды |
 | [../CONTRIBUTING.md](../CONTRIBUTING.md) | Разработчики |
-| [../.github/DEPLOY.md](../.github/DEPLOY.md) | Деплой Wispbyte / CI |
+| [../.github/DEPLOY.md](../.github/DEPLOY.md) | Деплой CI / legacy Wispbyte |
 | [../.env.example](../.env.example) | Все переменные окружения |
 
 ## Руководства
@@ -21,7 +21,7 @@
 | [guides/nlp-time-priority.md](guides/nlp-time-priority.md) | Приоритеты: «сегодня» + «через N минут» |
 | [guides/stars-tips.md](guides/stars-tips.md) | Благодарность автору Stars |
 | [guides/author-presence.md](guides/author-presence.md) | Автор в продукте: /author, точки входа |
-| [guides/quality-metrics.md](guides/quality-metrics.md) | Тесты (597), coverage 65%, ruff, verify_ops |
+| [guides/quality-metrics.md](guides/quality-metrics.md) | Тесты (622), coverage 65%, ruff, verify_ops |
 | [guides/doc-maintenance.md](guides/doc-maintenance.md) | Чеклист: версия, тесты, gate, help |
 | [guides/admin-mode.md](guides/admin-mode.md) | Режим администратора / пользователя |
 | [guides/postgres-backup.md](guides/postgres-backup.md) | Бэкап PostgreSQL, cron |
@@ -50,7 +50,7 @@
 
 - [../CHANGELOG.md](../CHANGELOG.md) — полная история
 - [releases/](releases/) — заметки по версиям
-- [releases/v3.46.4.md](releases/v3.46.4.md) — **текущий**
+- [releases/v3.47.0.md](releases/v3.47.0.md) — **текущий**
 - [releases/feature-group-assignee.md](releases/feature-group-assignee.md) — **ФИНАЛ:** assignee в группах (prod #35)
 - [releases/v3.46.2.md](releases/v3.46.2.md) — @бот не перехватывался tips
 - [releases/v3.46.0.md](releases/v3.46.0.md) — группы: @бот + имя из списка

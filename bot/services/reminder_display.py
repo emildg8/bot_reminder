@@ -104,7 +104,12 @@ def format_reminder_schedule(reminder: Reminder, timezone: str) -> str:
     return "—"
 
 
-def format_reminder_list_line(reminder: Reminder, timezone: str | None = None) -> str:
+def format_reminder_list_line(
+    reminder: Reminder,
+    timezone: str | None = None,
+    *,
+    simple: bool = False,
+) -> str:
     tz_name = timezone or reminder.timezone
     icon = KIND_ICONS.get(reminder.kind, "📌")
     kind = KIND_LABELS.get(reminder.kind, reminder.kind)
@@ -112,9 +117,13 @@ def format_reminder_list_line(reminder: Reminder, timezone: str | None = None) -
     mention = " 👤"
     if reminder.mention_telegram_id:
         mention = f' <a href="tg://user?id={reminder.mention_telegram_id}">👤</a>'
+    elif getattr(reminder, "mention_username", None):
+        mention = " 👤"
     text = escape(reminder.text)
     if len(reminder.text) > 70:
         text = escape(reminder.text[:67]) + "…"
+    if simple:
+        return f"{icon} <b>{when}</b> · {text}{mention}"
     return f"{icon} <b>#{reminder.id}</b> · {kind} · {when}\n   {text}{mention}"
 
 
@@ -141,6 +150,17 @@ def format_parsed_one_liner(parsed: ParsedReminder, timezone: str) -> str:
     if not when:
         return text or "напоминание"
     return f"{when} · {text}"
+
+
+def format_confirm_summary_compact(
+    parsed_items: list[ParsedReminder],
+    timezone: str,
+) -> str:
+    """Короткое summary для confirm в личке: когда + что."""
+    if len(parsed_items) == 1:
+        return format_parsed_one_liner(parsed_items[0], timezone)
+    lines = [format_parsed_one_liner(p, timezone) for p in parsed_items]
+    return "\n".join(f"• {line}" for line in lines)
 
 
 def format_parsed_summary_html(parsed: ParsedReminder, timezone: str) -> str:
@@ -207,6 +227,8 @@ def reminder_to_export_dict(reminder: Reminder) -> dict:
         "chat_id": reminder.chat_id,
         "created_by_telegram_id": reminder.created_by_telegram_id,
         "mention_telegram_id": reminder.mention_telegram_id,
+        "mention_username": reminder.mention_username,
+        "mention_source": reminder.mention_source,
         "timezone": reminder.timezone,
         "text": reminder.text,
         "kind": reminder.kind,

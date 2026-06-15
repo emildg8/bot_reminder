@@ -14,7 +14,7 @@ async def test_group_help_mentions_delete_and_edit():
     assert "/delete" in text
     assert "/edit" in text
     assert "/delete 24 yes" in text
-    assert "На участника" in text
+    assert "Сначала" in text
 
 
 @pytest.mark.asyncio

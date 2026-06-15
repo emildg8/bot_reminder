@@ -8,6 +8,7 @@ from aiogram import Bot
 from aiogram.types import InlineKeyboardMarkup
 
 from bot.services.chat_ctx import ChatKind
+from bot.keyboards.inline import collective_open_bot_keyboard
 from bot.texts.messages import (
     format_collective_check_dm,
     format_collective_dm_confirm_header,
@@ -34,11 +35,11 @@ async def send_collective_confirm(
     reply_markup: InlineKeyboardMarkup,
     group_preview: str | None = None,
     reply_to_message_id: int | None = None,
-) -> tuple[bool, bool]:
+) -> tuple[bool, bool, int | None]:
     """Отправляет confirm в личку; в collective — короткую подсказку.
 
     Returns:
-        (dm_sent, group_hint_sent) — False для DM → fallback confirm в чат.
+        (dm_sent, group_hint_sent, group_hint_message_id) — False для DM → fallback confirm в чат.
     """
     header = format_collective_dm_confirm_header(collective_kind, chat_title)
     dm_body = header + body
@@ -51,7 +52,7 @@ async def send_collective_confirm(
             collective_chat_id,
             exc,
         )
-        return False, False
+        return False, False, None
 
     hint = format_collective_check_dm(
         collective_kind,
@@ -60,24 +61,24 @@ async def send_collective_confirm(
     )
     hint_error: Exception | None = None
     try:
-        await bot.send_message(
+        msg = await bot.send_message(
             collective_chat_id,
             hint,
             reply_to_message_id=reply_to_message_id,
         )
-        return True, True
+        return True, True, msg.message_id
     except Exception as exc:
         hint_error = exc
         logger.warning("Cannot send collective check-dm hint to %s: %s", collective_chat_id, exc)
 
     plain = hint.replace("<b>", "").replace("</b>", "")
     try:
-        await bot.send_message(
+        msg = await bot.send_message(
             collective_chat_id,
             plain,
             reply_to_message_id=reply_to_message_id,
         )
-        return True, True
+        return True, True, msg.message_id
     except Exception as exc2:
         global _group_hint_failures
         _group_hint_failures += 1
@@ -89,7 +90,7 @@ async def send_collective_confirm(
             hint_error,
             exc2,
         )
-        return True, False
+        return True, False, None
 
 
 async def send_collective_duplicate_confirm(
@@ -102,7 +103,7 @@ async def send_collective_duplicate_confirm(
     body: str,
     reply_markup: InlineKeyboardMarkup,
     reply_to_message_id: int | None = None,
-) -> tuple[bool, bool]:
+) -> tuple[bool, bool, int | None]:
     return await send_collective_confirm(
         bot,
         user_id=user_id,
@@ -117,3 +118,27 @@ async def send_collective_duplicate_confirm(
 
 def collective_dm_failed_suffix(bot_username: str | None) -> str:
     return "\n\n" + format_collective_dm_failed_fallback(bot_username)
+
+
+async def send_collective_dm_onboarding(
+    bot: Bot,
+    *,
+    collective_chat_id: int,
+    bot_username: str | None,
+    reply_to_message_id: int | None = None,
+) -> None:
+    """Короткое сообщение в группе, если личка с ботом не открыта."""
+    uname = bot_username or "бот"
+    text = (
+        f"📩 Чтобы подтверждать напоминания, открой бота в личке и нажми /start.\n"
+        f"<a href=\"https://t.me/{uname}?start=group\">Открыть @{uname}</a>"
+    )
+    try:
+        await bot.send_message(
+            collective_chat_id,
+            text,
+            reply_markup=collective_open_bot_keyboard(bot_username),
+            reply_to_message_id=reply_to_message_id,
+        )
+    except Exception as exc:
+        logger.warning("Cannot send DM onboarding to %s: %s", collective_chat_id, exc)

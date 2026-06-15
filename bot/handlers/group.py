@@ -5,7 +5,7 @@ from aiogram.types import ChatMemberUpdated
 
 from bot.config import settings
 from bot.db.repository import async_session, find_channel_by_linked_chat, get_or_create_chat
-from bot.keyboards.inline import timezone_keyboard
+from bot.keyboards.inline import group_welcome_keyboard, timezone_keyboard
 from bot.services.bot_menu import setup_channel_commands
 from bot.services.bot_privacy import format_group_privacy_user_hint
 from bot.services.chat_ctx import ChatKind, chat_kind_from_type
@@ -32,7 +32,11 @@ async def on_bot_added(event: ChatMemberUpdated) -> None:
     )
     welcome = format_collective_welcome(kind, me.username, privacy_hint=privacy_hint)
 
-    await event.bot.send_message(event.chat.id, welcome)
+    await event.bot.send_message(
+        event.chat.id,
+        welcome,
+        reply_markup=group_welcome_keyboard(me.username) if kind != ChatKind.CHANNEL else None,
+    )
 
     if kind == ChatKind.CHANNEL:
         await setup_channel_commands(event.bot, event.chat.id)

@@ -5,11 +5,10 @@ import sys
 from pathlib import Path
 
 from aiogram import Bot, Dispatcher
-from aiogram.client.default import DefaultBotProperties
-from aiogram.enums import ParseMode
 from apscheduler.triggers.interval import IntervalTrigger
 
 from bot.config import settings
+from bot.proxy import create_telegram_bot
 from bot.db.repository import dispose_engine, init_db
 from bot.handlers import (
     admin,
@@ -161,130 +160,132 @@ async def main() -> None:
         logger.info("Deploy sha: %s", deploy_sha[:7])
     await init_db()
 
-    bot = Bot(
-        token=settings.bot_token,
-        default=DefaultBotProperties(parse_mode=ParseMode.HTML),
-    )
+    bot: Bot | None = None
+    try:
+        bot, me, proxy = await create_telegram_bot(settings.bot_token)
+        if proxy:
+            logger.info("Telegram proxy: %s", proxy)
+        logger.info("Bot identity: @%s (id %s)", me.username, me.id)
 
-    me = await bot.get_me()
-    logger.info("Bot identity: @%s (id %s)", me.username, me.id)
+        webhook = await bot.get_webhook_info()
+        if webhook.url:
+            logger.warning("Webhook was set (%s) — switching to polling", webhook.url)
+        await bot.delete_webhook(drop_pending_updates=False)
 
-    webhook = await bot.get_webhook_info()
-    if webhook.url:
-        logger.warning("Webhook was set (%s) — switching to polling", webhook.url)
-    await bot.delete_webhook(drop_pending_updates=False)
+        dp = Dispatcher()
+        register_shutdown_dispatcher(dp)
+        dp.include_router(errors.router)
+        # tips ПЕРЕД create: USER_PHRASE_TEXT + tip_custom_text_filter (Stars custom amount)
+        dp.include_router(tips.router)
+        dp.include_router(payments.router)
+        dp.include_router(start.router)
+        dp.include_router(group.router)
+        dp.include_router(group_menu.router)
+        dp.include_router(admin.router)
+        dp.include_router(menu.router)
+        dp.include_router(diary.router)
+        dp.include_router(settings_handler.router)
+        dp.include_router(status.router)
+        dp.include_router(manage.router)
+        dp.include_router(list_cmd.router)
+        dp.include_router(list_callbacks.router)
+        dp.include_router(search.router)
+        dp.include_router(health.router)
+        dp.include_router(callbacks.router)
+        dp.include_router(edit.router)
+        dp.include_router(create.router)
 
-    dp = Dispatcher()
-    register_shutdown_dispatcher(dp)
-    dp.include_router(errors.router)
-    # tips ПЕРЕД create: USER_PHRASE_TEXT + tip_custom_text_filter (Stars custom amount)
-    dp.include_router(tips.router)
-    dp.include_router(payments.router)
-    dp.include_router(start.router)
-    dp.include_router(group.router)
-    dp.include_router(group_menu.router)
-    dp.include_router(admin.router)
-    dp.include_router(menu.router)
-    dp.include_router(diary.router)
-    dp.include_router(settings_handler.router)
-    dp.include_router(status.router)
-    dp.include_router(manage.router)
-    dp.include_router(list_cmd.router)
-    dp.include_router(list_callbacks.router)
-    dp.include_router(search.router)
-    dp.include_router(health.router)
-    dp.include_router(callbacks.router)
-    dp.include_router(edit.router)
-    dp.include_router(create.router)
-
-    scheduler.start()
-    write_heartbeat(scheduler_running=True)
-    scheduler.add_job(
-        _heartbeat_job,
-        trigger=IntervalTrigger(seconds=30),
-        id="heartbeat",
-        replace_existing=True,
-    )
-    scheduler.add_job(
-        prune_all_caches,
-        trigger=IntervalTrigger(minutes=15),
-        id="cache_cleanup",
-        replace_existing=True,
-    )
-    scheduler.add_job(
-        _run_backup_job,
-        trigger=IntervalTrigger(hours=settings.db_backup_interval_hours),
-        id="db_backup",
-        replace_existing=True,
-    )
-    scheduler.add_job(
-        repair_reminder_jobs,
-        trigger=IntervalTrigger(minutes=3),
-        id="repair_reminders",
-        replace_existing=True,
-        kwargs={"bot": bot},
-    )
-    scheduler.add_job(
-        run_health_monitor,
-        trigger=IntervalTrigger(minutes=15),
-        id="health_monitor",
-        replace_existing=True,
-        kwargs={"bot": bot},
-    )
-    if settings.auto_update_enabled:
+        scheduler.start()
+        write_heartbeat(scheduler_running=True)
         scheduler.add_job(
-            _auto_update_job,
-            trigger=IntervalTrigger(minutes=settings.auto_update_interval_minutes),
-            id="auto_update",
+            _heartbeat_job,
+            trigger=IntervalTrigger(seconds=30),
+            id="heartbeat",
             replace_existing=True,
-            kwargs={"bot": bot, "dp": dp},
         )
-    await restore_scheduled_reminders(bot)
-    if settings.auto_update_enabled:
-        if await _auto_update_job(bot, dp, polling_active=False):
-            await _shutdown_bot(bot, lock_path)
-            exit_for_restart("Startup auto-update applied")
-    await setup_bot_commands(bot)
-    await setup_bot_profile(bot)
-    from bot.services.admin_access import load_admin_tools_cache
-
-    await load_admin_tools_cache()
-
-    try:
-        await ensure_bot_avatar(bot)
-    except Exception as exc:
-        logger.warning("Avatar upload on startup failed: %s", exc)
-
-    if settings.admin_telegram_ids:
-        me = await bot.get_me()
-        privacy_warn = format_group_privacy_admin_warning(
-            can_read_all_group_messages=me.can_read_all_group_messages,
+        scheduler.add_job(
+            prune_all_caches,
+            trigger=IntervalTrigger(minutes=15),
+            id="cache_cleanup",
+            replace_existing=True,
         )
-        if privacy_warn:
-            logger.warning("Group Privacy enabled — manual @ in groups won't reach the bot")
-        await _notify_admins(
-            bot,
-            format_startup_admin_message(__version__, privacy_warn=privacy_warn),
+        scheduler.add_job(
+            _run_backup_job,
+            trigger=IntervalTrigger(hours=settings.db_backup_interval_hours),
+            id="db_backup",
+            replace_existing=True,
         )
+        scheduler.add_job(
+            repair_reminder_jobs,
+            trigger=IntervalTrigger(minutes=3),
+            id="repair_reminders",
+            replace_existing=True,
+            kwargs={"bot": bot},
+        )
+        scheduler.add_job(
+            run_health_monitor,
+            trigger=IntervalTrigger(minutes=15),
+            id="health_monitor",
+            replace_existing=True,
+            kwargs={"bot": bot},
+        )
+        if settings.auto_update_enabled:
+            scheduler.add_job(
+                _auto_update_job,
+                trigger=IntervalTrigger(minutes=settings.auto_update_interval_minutes),
+                id="auto_update",
+                replace_existing=True,
+                kwargs={"bot": bot, "dp": dp},
+            )
+        await restore_scheduled_reminders(bot)
+        if settings.auto_update_enabled:
+            if await _auto_update_job(bot, dp, polling_active=False):
+                await _shutdown_bot(bot, lock_path)
+                exit_for_restart("Startup auto-update applied")
+        await setup_bot_commands(bot)
+        await setup_bot_profile(bot)
+        from bot.services.admin_access import load_admin_tools_cache
 
-    logger.info("Bot started v%s", __version__)
-    try:
-        await dp.start_polling(bot, handle_signals=(sys.platform != "win32"))
-    except Exception:
-        logger.exception("Bot stopped due to error")
-        await _notify_admins(bot, "❗️ Бот упал. Смотри логи в data/logs/bot.log")
-        raise
-    finally:
-        logger.info("Shutting down gracefully")
+        await load_admin_tools_cache()
+
+        try:
+            await ensure_bot_avatar(bot)
+        except Exception as exc:
+            logger.warning("Avatar upload on startup failed: %s", exc)
+
         if settings.admin_telegram_ids:
-            try:
-                await _notify_admins(bot, f"⏹ Бот останавливается · v{__version__}")
-            except Exception:
-                pass
-        await _shutdown_bot(bot, lock_path)
+            privacy_warn = format_group_privacy_admin_warning(
+                can_read_all_group_messages=me.can_read_all_group_messages,
+            )
+            if privacy_warn:
+                logger.warning("Group Privacy enabled — manual @ in groups won't reach the bot")
+            await _notify_admins(
+                bot,
+                format_startup_admin_message(__version__, privacy_warn=privacy_warn),
+            )
 
-    if consume_reexec_flag():
-        exit_for_restart("Auto-update applied")
+        logger.info("Bot started v%s", __version__)
+        try:
+            await dp.start_polling(bot, handle_signals=(sys.platform != "win32"))
+        except Exception:
+            logger.exception("Bot stopped due to error")
+            await _notify_admins(bot, "❗️ Бот упал. Смотри логи в data/logs/bot.log")
+            raise
+
+        if consume_reexec_flag():
+            exit_for_restart("Auto-update applied")
+    finally:
+        if bot is not None:
+            logger.info("Shutting down gracefully")
+            if settings.admin_telegram_ids:
+                try:
+                    await _notify_admins(bot, f"⏹ Бот останавливается · v{__version__}")
+                except Exception:
+                    pass
+            await _shutdown_bot(bot, lock_path)
+        else:
+            await dispose_engine()
+            release_instance_lock(lock_path)
 
 
 if __name__ == "__main__":

@@ -290,6 +290,8 @@ async def cmd_import(message: Message, bot: Bot) -> None:
                 daily_time=result.parsed.daily_time,
                 weekdays_mask=weekdays_mask,
                 mention_telegram_id=result.mention_telegram_id,
+                mention_username=result.mention_username,
+                mention_source=result.mention_source,
             )
             schedule_reminder(bot, reminder.id, next_run, timezone=result.timezone)
             imported += 1

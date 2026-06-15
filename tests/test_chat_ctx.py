@@ -49,8 +49,9 @@ def test_format_help_variants():
 
 
 def test_collective_suffix():
-    assert collective_created_suffix(ChatKind.CHANNEL) == ""
-    assert collective_created_suffix(ChatKind.SUPERGROUP) == ""
+    suffix = collective_created_suffix(ChatKind.CHANNEL)
+    assert "Отложить" in suffix
+    assert collective_created_suffix(ChatKind.PRIVATE) == ""
 
 
 def test_confirm_prefix():

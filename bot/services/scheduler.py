@@ -24,6 +24,7 @@ from bot.db.repository import (
 )
 from bot.keyboards.inline import reminder_actions_keyboard
 from bot.services.reminder_utils import advance_reminder, ensure_future_run_at, local_run_at
+from bot.services.mention_resolve import resolve_mention_user_id
 from bot.services.telegram_format import format_reminder_message
 from bot.services.chat_ctx import is_group_chat
 from bot.texts.messages import format_dm_failed_in_group, format_collective_dm_fired
@@ -111,23 +112,47 @@ async def _send_reminder_impl(bot: Bot, reminder_id: int) -> None:
                 pass
             return
 
-        mention_username: str | None = None
+        mention_user_id = reminder.mention_telegram_id
+        mention_username = reminder.mention_username
         creator_username: str | None = None
         chat_type: ChatType | None = None
         chat_title: str | None = None
-        if reminder.mention_telegram_id:
-            try:
-                chat = await bot.get_chat(reminder.mention_telegram_id)
-                mention_username = chat.username or chat.first_name
-            except Exception:
-                pass
+
+        in_collective = is_group_chat(reminder.chat_id)
+        if mention_user_id or mention_username:
+            resolved_id = await resolve_mention_user_id(
+                bot,
+                mention_user_id,
+                mention_username,
+                chat_id=reminder.chat_id if in_collective else None,
+            )
+            if resolved_id:
+                dirty = False
+                if resolved_id != mention_user_id:
+                    reminder.mention_telegram_id = resolved_id
+                    dirty = True
+                mention_user_id = resolved_id
+                try:
+                    assignee_chat = await bot.get_chat(resolved_id)
+                    resolved_username = assignee_chat.username or assignee_chat.first_name
+                    if resolved_username and resolved_username != reminder.mention_username:
+                        reminder.mention_username = resolved_username
+                        dirty = True
+                    mention_username = resolved_username or mention_username
+                except Exception:
+                    pass
+                if dirty:
+                    await session.commit()
+            elif in_collective and mention_user_id:
+                reminder.mention_telegram_id = None
+                await session.commit()
+                mention_user_id = None
         try:
             creator_chat = await bot.get_chat(reminder.created_by_telegram_id)
             creator_username = creator_chat.username
         except Exception:
             pass
 
-        in_collective = is_group_chat(reminder.chat_id)
         if in_collective:
             try:
                 chat = await bot.get_chat(reminder.chat_id)
@@ -138,7 +163,7 @@ async def _send_reminder_impl(bot: Bot, reminder_id: int) -> None:
 
         body = format_reminder_message(
             reminder.text,
-            mention_user_id=reminder.mention_telegram_id,
+            mention_user_id=mention_user_id,
             mention_username=mention_username,
             creator_user_id=reminder.created_by_telegram_id,
             creator_username=creator_username,

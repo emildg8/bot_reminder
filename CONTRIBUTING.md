@@ -12,7 +12,7 @@ pip install -r requirements-dev.txt
 cp .env.example .env
 ```
 
-Заполни `BOT_TOKEN` в `.env`.
+Заполни `BOT_TOKEN` и `ADMIN_TELEGRAM_IDS` в `.env`.
 
 ## Перед PR
 
@@ -38,7 +38,7 @@ pytest -v --cov=bot --cov-fail-under=65
 - Комментарии — только для неочевидной бизнес-логики
 - Тесты — осмысленные сценарии, не ради coverage (см. [quality-metrics.md](docs/guides/quality-metrics.md))
 
-## Структура тестов (~460)
+## Структура тестов (~622)
 
 Полная карта: [docs/guides/quality-metrics.md](docs/guides/quality-metrics.md).
 
@@ -88,7 +88,7 @@ refactor: без изменения поведения
 
 ## Деплой
 
-Push в `main` → CI → Wispbyte. См. [.github/DEPLOY.md](.github/DEPLOY.md).
+Push в `main` → CI (ruff + pytest). Локально / Docker / VPS — см. [README.md](README.md). Legacy Wispbyte — [.github/DEPLOY.md](.github/DEPLOY.md).
 
 ## Вопросы
 

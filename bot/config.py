@@ -1,14 +1,19 @@
 from pathlib import Path
+import logging
+import sys
 from typing import Annotated, Any
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+logger = logging.getLogger(__name__)
 
-# Встроенные админы (дополняют ADMIN_TELEGRAM_IDS из .env)
-BUILTIN_ADMIN_TELEGRAM_IDS: tuple[int, ...] = (292396648,)
+VALID_PROXY_MODES = frozenset({"isolated", "direct"})
 
+
+def _default_proxy_mode() -> str:
+    return "isolated" if sys.platform == "win32" else "direct"
 
 def _parse_admin_ids(value: Any) -> list[int]:
     if value is None or value == "" or value == []:
@@ -23,16 +28,6 @@ def _parse_admin_ids(value: Any) -> list[int]:
     raise ValueError(f"Invalid admin_telegram_ids: {value!r}")
 
 
-def _merge_admin_ids(parsed: list[int]) -> list[int]:
-    seen: set[int] = set()
-    merged: list[int] = []
-    for uid in (*BUILTIN_ADMIN_TELEGRAM_IDS, *parsed):
-        if uid not in seen:
-            seen.add(uid)
-            merged.append(uid)
-    return merged
-
-
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=BASE_DIR / ".env",
@@ -42,6 +37,10 @@ class Settings(BaseSettings):
 
     bot_token: str
     database_url: str = f"sqlite+aiosqlite:///{BASE_DIR / 'data' / 'reminders.db'}"
+
+    proxy_mode: str = Field(default_factory=_default_proxy_mode)
+    bot_proxy: str = ""
+    telegram_proxy: str = ""
 
     groq_api_key: str = ""
     gemini_api_key: str = ""
@@ -76,7 +75,7 @@ class Settings(BaseSettings):
     github_repo: str = "emildg8/bot_reminder"
     github_branch: str = "main"
     auto_update_enabled: bool = True
-    auto_update_interval_minutes: int = 1
+    auto_update_interval_minutes: int = 30
 
     stars_tips_enabled: bool = False
     stars_tip_presets: str = "25,50,100,250,500"
@@ -88,15 +87,27 @@ class Settings(BaseSettings):
     stars_tip_nudge_min_dones: int = 3
     stars_tip_nudge_once: bool = True
 
+    @model_validator(mode="after")
+    def resolve_proxy_settings(self) -> "Settings":
+        mode = (self.proxy_mode or "").strip().lower()
+        if mode not in VALID_PROXY_MODES:
+            logger.warning(
+                "Unknown PROXY_MODE=%r — using direct (valid: isolated, direct)",
+                self.proxy_mode,
+            )
+            self.proxy_mode = "direct"
+        else:
+            self.proxy_mode = mode
+        if self.bot_proxy and not self.telegram_proxy:
+            self.telegram_proxy = self.bot_proxy
+        elif self.telegram_proxy and not self.bot_proxy:
+            self.bot_proxy = self.telegram_proxy
+        return self
+
     @field_validator("admin_telegram_ids", mode="before")
     @classmethod
     def parse_admin_telegram_ids(cls, value: Any) -> list[int]:
         return _parse_admin_ids(value)
-
-    @field_validator("admin_telegram_ids", mode="after")
-    @classmethod
-    def merge_builtin_admin_ids(cls, value: list[int]) -> list[int]:
-        return _merge_admin_ids(value)
 
     def stars_tip_preset_list(self) -> list[int]:
         values: list[int] = []

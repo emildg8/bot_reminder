@@ -1,50 +1,31 @@
-﻿# ⏰ Telegram-бот напоминалка
+﻿# ⏰ Telegram-бот «Напоминалка»
 
 [![CI](https://github.com/emildg8/bot_reminder/actions/workflows/ci.yml/badge.svg)](https://github.com/emildg8/bot_reminder/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/emildg8/bot_reminder?label=release)](https://github.com/emildg8/bot_reminder/releases)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
 [![Coverage ≥65%](https://img.shields.io/badge/coverage-≥65%25-green.svg)](.github/workflows/ci.yml)
 
-**Версия:** [v3.46.4](CHANGELOG.md) · **Product v1.0 готов** · **597 тестов** · [статус](docs/PROJECT-COMPLETE.md)
+**Версия:** [v3.47.0](CHANGELOG.md) · **Product v1.0** · **622 теста** · [статус проекта](docs/PROJECT-COMPLETE.md)
 
-Telegram-бот для напоминаний на русском языке: пиши текстом, надиктуй голосом или отправь кружочек — бот поймёт время и напомнит. Работает в личке, группах и каналах.
-
----
-
-## Содержание
-
-- [Возможности](#возможности)
-- [Быстрый старт](#быстрый-старт)
-- [Команды](#команды)
-- [Группы и каналы](#группы-и-каналы)
-- [Конфигурация](#конфигурация)
-- [Разработка](#разработка)
-- [Деплой](#деплой)
-- [Документация](#документация)
+Готовый Telegram-бот на русском: напиши «через час созвон», надиктуй голосом или отправь кружочек — бот разберёт время и напомнит. Работает в **личке**, **группах** и **каналах**.
 
 ---
 
-## Возможности
+## 📸 Как это выглядит
 
-| Область | Примеры |
-|---------|---------|
-| **Разовые** | «через час», «через 3–4 часа», «завтра в 14:00», «15 июня в 10:00» |
-| **Интервалы** | «каждые 30 минут встать» |
-| **Расписание** | «каждый день в 9:00», «по будням», «пн ср пт в 10:00» |
-| **Без времени** | «созвон» → кнопки +30 мин / +1 ч / завтра |
-| **Неоднозначное** | «завтра в 2» → ☀️ 14:00 или 🌙 02:00 |
-| **Голос / кружок** | STT через Groq (или локальный Whisper + ffmpeg) |
-| **Отложить** | picker − / +, быстрые presets, настройка в `/settings` |
-| **Дневник** | `/journal`, история за день, статистика за месяц |
-| **Collective** | группы и каналы: `/remind@бот`, confirm в личку, fire в чат |
+| Главное меню | Подтверждение | Список |
+|:---:|:---:|:---:|
+| ![Старт](docs/screenshots/01-start-menu.png) | ![Confirm](docs/screenshots/02-confirm.png) | ![Список](docs/screenshots/03-list.png) |
 
-**Стек:** Python 3.11+ · [aiogram 3](https://docs.aiogram.dev/) · SQLAlchemy · APScheduler · rule-based NLP + LLM fallback
+| Статус в группе | Отложить в личке |
+|:---:|:---:|
+| ![Группа](docs/screenshots/04-group-status.png) | ![Snooze](docs/screenshots/05-snooze-dm.png) |
 
 ---
 
-## Быстрый старт
+## 🚀 За 3 шага — запуск
 
-### Локально
+### 1. Склонируй и установи
 
 ```bash
 git clone https://github.com/emildg8/bot_reminder.git
@@ -57,177 +38,188 @@ python -m venv .venv
 source .venv/bin/activate
 
 pip install -r requirements-dev.txt
-cp .env.example .env   # Windows: copy .env.example .env
-# Заполни BOT_TOKEN в .env
+```
 
+### 2. Настрой `.env`
+
+```bash
+cp .env.example .env   # Windows: copy .env.example .env
+```
+
+Минимум в `.env`:
+
+| Переменная | Что указать |
+|------------|-------------|
+| `BOT_TOKEN` | Токен от [@BotFather](https://t.me/BotFather) |
+| `ADMIN_TELEGRAM_IDS` | Твой Telegram id ([@userinfobot](https://t.me/userinfobot)) |
+
+Опционально: `GROQ_API_KEY` — голос и умный парсинг без ffmpeg.
+
+### 3. Запусти
+
+```bash
 python -m bot.main
 ```
 
-В Telegram: `/start` → напиши «через 30 минут выпить воды».
+В Telegram: `/start` → «через 30 минут выпить воды» → подтверди ✅.
 
-**Голос:** задай `GROQ_API_KEY` в `.env` — ffmpeg не обязателен. Без Groq нужен [ffmpeg](https://ffmpeg.org/) для локального Whisper.
-
-### Docker
+### 🐳 Docker (альтернатива)
 
 ```bash
 cp .env.example .env
-# заполни BOT_TOKEN
+# заполни BOT_TOKEN и ADMIN_TELEGRAM_IDS
 docker compose up -d --build
 docker compose logs -f bot
 ```
 
 ---
 
-## Команды
+## ✨ Возможности
 
-### Пользовательские
+- 📝 **Текст** — «через 3–4 часа», «завтра в 14:00», «каждый день в 9:00», «по будням»
+- 🎤 **Голос и кружочек** — STT через Groq (или локальный Whisper + ffmpeg)
+- ⏰ **Отложить** — кнопки − / + и пресеты в `/settings`
+- 📔 **Дневник** — `/journal`, история, статистика за месяц
+- 👥 **Группы и каналы** — `/remind@бот`, confirm в личку, срабатывание в чате
+- 👤 **На участника** — `@user` или ответ на сообщение + фраза
 
-| Команда | Описание |
-|---------|----------|
-| `/start` | Главное меню |
-| `/list` | Активные напоминания |
-| `/history` | История за сегодня |
-| `/journal` | Дневник дня |
-| `/stats` | Статистика за месяц |
-| `/search` | Поиск по тексту |
-| `/edit` | Изменить напоминание |
-| `/delete` / `/del` | Удалить своё напоминание |
-| `/settings` | Настройки «Отложить» |
-| `/status` | Статус: кол-во, пауза, TZ |
-| `/timezone` | Часовой пояс |
-| `/pause` / `/resume` | Пауза / возобновление (админы в группах) |
-| `/clear` | Удалить все напоминания в чате |
-| `/export` / `/import` | Резервная копия JSON |
-| `/help` | Справка |
-| `/about` | О боте |
-| `/thanks` | Благодарность автору Stars (если включено) |
-| `/cancel` | Выйти из режима (поиск, edit, уточнение времени) |
+**Стек:** Python 3.11+ · [aiogram 3](https://docs.aiogram.dev/) · SQLAlchemy · APScheduler · NLP + LLM fallback
 
-### Группы
+---
+
+## 📋 Команды
+
+### В меню Telegram (~8)
+
+**Личка:** `/start` · `/list` · `/menu` · `/settings` · `/timezone` · `/help` · `/cancel` · `/about`
+
+**Группа:** `/remind` · `/list` · `/edit` · `/delete` · `/status` · `/pause` · `/timezone` · `/help`
+
+Полный список — в `/help` и кнопке **⋯ Ещё**.
+
+### Ещё полезное
 
 | Команда | Описание |
 |---------|----------|
-| `/remind@бот …` | Создать напоминание (надёжнее, чем `@бот` в личку) |
-| `/list` | Список активных |
-| `/edit N` / `/delete N` | Изменить / удалить **своё** (в группе без кнопок) |
-| `/pause` / `/resume` | Пауза чата (админы) |
+| `/journal` `/history` `/stats` | Дневник, история, статистика |
+| `/search` `/edit` `/delete` | Поиск, изменение, удаление |
+| `/export` `/import` | Резервная копия JSON |
+| `/pause` `/resume` `/clear` | Пауза чата, возобновление, очистка (группы) |
 
 ### Админ бота
 
-| Команда | Описание |
-|---------|----------|
-| `/ping` | Бот жив · версия · аптайм |
-| `/health` | Состояние сервера, repair scheduler |
-| `/update` | Обновление с GitHub + restart |
-| `/sysinfo` | STT, ffmpeg, deploy sha, Group Privacy |
+Нужен `ADMIN_TELEGRAM_IDS` в `.env`: `/health` · `/ping` · `/update` · `/sysinfo` · `/admin` · `/adminmode`
+
 ---
 
-## Группы и каналы
+## 👥 Группы и каналы
 
 ```
-Личка          → текст / голос → confirm → напоминание
-Группа         → /remind@бот … → confirm в личку → fire в группу
-Канал          → /remind@бот … → публикация в канал
-Discussion grp → /remind из обсуждений → публикация в связанный канал
+Личка   → текст / голос → confirm → напоминание
+Группа  → /remind@бот … → confirm в личку → fire в группу
+Канал   → /remind@бот … → публикация в канал
 ```
 
-**Важно для групп**
+**Три правила:**
 
-1. **Group Privacy** в BotFather → **Turn off**, если нужен ручной `@бот` (иначе работает только `/remind@бот`).
-2. **На участника:** `@user` из списка или **ответ** на сообщение + `/remind` — [гайд](docs/guides/group-assignee.md).
-3. В группах **нет inline-меню** — `/edit N`, `/delete N`; confirm в личке.
-4. Кнопки «Готово» / «Отложить» в collective-режиме — в **личке** с ботом.
+1. **Group Privacy** в BotFather → **Turn off**, если нужен `@бот` в тексте (иначе только `/remind@бот`).
+2. **На участника:** `@user` из списка или **ответ** на сообщение — [гайд](docs/guides/group-assignee.md).
+3. Кнопки **✅ Готово** / **⏰ Отложить** после срабатывания — в **личке** с ботом.
 
 Подробнее: [docs/guides/groups-and-channels.md](docs/guides/groups-and-channels.md)
 
 ---
 
-## Конфигурация
+## 🔧 Сделать под себя (fork)
 
-Скопируй `.env.example` → `.env`. Минимум:
+1. **Fork** репозитория на GitHub.
+2. Создай бота в [@BotFather](https://t.me/BotFather) → получи `BOT_TOKEN`.
+3. В `.env`:
+   - `BOT_TOKEN=...`
+   - `ADMIN_TELEGRAM_IDS=твой_id` (через [@userinfobot](https://t.me/userinfobot))
+4. Опционально: описание бота в BotFather, `STARS_TIPS_ENABLED=true` для `/thanks`.
+5. Запусти `python -m bot.main` или Docker.
+
+### Админ не работает?
+
+Если `/health` отвечает «только администраторам»:
+
+1. Проверь id в [@userinfobot](https://t.me/userinfobot).
+2. Пропиши в `.env`: `ADMIN_TELEGRAM_IDS=твой_id`.
+3. Перезапусти бота.
+
+Если включён **режим пользователя** (для теста UX), бот напишет об этом — переключись: `/adminmode admin`.
+
+---
+
+## ⚙️ Конфигурация
 
 | Переменная | Обязательно | Описание |
 |------------|-------------|----------|
-| `BOT_TOKEN` | ✅ | Токен от [@BotFather](https://t.me/BotFather) |
+| `BOT_TOKEN` | ✅ | Токен Telegram |
+| `ADMIN_TELEGRAM_IDS` | ✅ для админки | id через запятую |
 | `GROQ_API_KEY` | рекомендуется | LLM + STT (голос без ffmpeg) |
 | `DEFAULT_TIMEZONE` | — | По умолчанию `Europe/Moscow` |
-| `ADMIN_TELEGRAM_IDS` | для деплоя | Telegram user id через запятую |
+| `PROXY_MODE` | — | `isolated` (Clash) или `direct` |
 
-Полный список переменных — в [.env.example](.env.example).
+Полный список — [.env.example](.env.example).
 
-**Данные:** SQLite по умолчанию (`data/reminders.db`); опционально PostgreSQL (`postgresql+asyncpg://`). Миграции: Alembic (`make migrate`, автоматически при старте). Логи `data/logs/`, бэкапы `data/backups/`.
-
-**Восстановление БД:**
-
-```bash
-python scripts/restore_db.py
-python scripts/restore_db.py data/backups/reminders_YYYYMMDD_HHMMSS.db
-```
+**Данные:** SQLite (`data/reminders.db`), миграции Alembic при старте, бэкапы `data/backups/`.
 
 ---
 
-## Разработка
+## 🛠 Разработка
 
 ```bash
-make install-dev   # зависимости
-make test          # pytest, coverage ≥65% (см. docs/guides/quality-metrics.md)
+make install-dev
 make lint          # ruff
-make run           # python -m bot.main
-make backup        # ручной бэкап БД
+make test          # pytest, coverage ≥65%
+make verify        # verify_ops + doc metrics
+make run
 ```
-
-Структура проекта:
 
 ```
 bot/
-  handlers/     # aiogram routers (create, menu, callbacks, …)
-  services/     # NLP, scheduler, drafts, collective UX
+  handlers/     # aiogram routers
+  services/     # NLP, scheduler, collective UX
   db/           # models, repository
   keyboards/    # inline + reply
-tests/          # unit + handler tests (597, см. quality-metrics.md)
-scripts/        # deploy, backup, healthcheck
-docs/           # guides, releases, plans
+tests/          # 622 теста
+scripts/        # deploy, backup, screenshots
+docs/           # guides, releases
 ```
 
-Как contribить: [CONTRIBUTING.md](CONTRIBUTING.md)
+[CONTRIBUTING.md](CONTRIBUTING.md)
 
 ---
 
-## Деплой
+## 🚢 Деплой
 
-**Автоматически:** push в `main` → GitHub Actions (ruff + pytest) → restart Wispbyte → `start.sh`.
+**Рекомендуется:** локально, Docker или свой VPS — см. [быстрый старт](#-за-3-шага--запуск).
 
-| Шаг | Действие |
-|-----|----------|
-| 1 | `cp .env.deploy.local.example .env.deploy.local` → заполни secrets |
-| 2 | `.\scripts\setup_github_deploy.ps1` (или `.sh`) |
-| 3 | Wispbyte **Startup command:** `bash start.sh` |
-| 4 | Dismiss «Missing Package bot» (не Add to Startup!) |
+**CI:** push в `main` → GitHub Actions (ruff + pytest).
 
-Полная инструкция: [.github/DEPLOY.md](.github/DEPLOY.md)
+**Legacy (Wispbyte):** если хостите на Wispbyte — [.github/DEPLOY.md](.github/DEPLOY.md).
 
-Без Wisp API бот сам тянет обновления с GitHub каждую **1 мин** (`AUTO_UPDATE_ENABLED`).
+Бот умеет тянуть обновления с GitHub (`AUTO_UPDATE_ENABLED`, по умолчанию каждые 30 мин).
 
 ---
 
-## Документация
+## 📚 Документация
 
 | Документ | Описание |
 |----------|----------|
 | [CHANGELOG.md](CHANGELOG.md) | История версий |
-| [docs/v1.0-final-status.md](docs/v1.0-final-status.md) | **v1.0 — финальный статус и проверки** |
+| [docs/releases/v3.47.0.md](docs/releases/v3.47.0.md) | **Текущий релиз** |
+| [docs/PROJECT-COMPLETE.md](docs/PROJECT-COMPLETE.md) | Статус Product v1.0 |
 | [docs/README.md](docs/README.md) | Оглавление docs |
-| [.github/DEPLOY.md](.github/DEPLOY.md) | Деплой и Wispbyte |
-| [docs/plans/product-audit-2026.md](docs/plans/product-audit-2026.md) | Аудит продукта, roadmap до v1.0 |
-| [docs/guides/quality-metrics.md](docs/guides/quality-metrics.md) | Тесты, coverage 65%, ruff, verify_ops |
-| [docs/guides/groups-and-channels.md](docs/guides/groups-and-channels.md) | Группы, каналы, privacy |
-| [docs/guides/group-assignee.md](docs/guides/group-assignee.md) | Напоминание на участника |
-| [docs/guides/stars-tips.md](docs/guides/stars-tips.md) | Stars `/thanks` |
-| [docs/releases/](docs/releases/) | Release notes (`v3.46.4.md` — текущий) |
+| [docs/guides/groups-and-channels.md](docs/guides/groups-and-channels.md) | Группы и каналы |
+| [docs/guides/admin-mode.md](docs/guides/admin-mode.md) | Режим админа / пользователя |
+| [docs/guides/quality-metrics.md](docs/guides/quality-metrics.md) | Тесты и CI |
 
 ---
 
-## Лицензия
+## 📄 Лицензия
 
 MIT — см. [LICENSE](LICENSE).
 

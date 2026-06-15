@@ -1,6 +1,6 @@
 # Проект завершён · Product v1.0
 
-**Дата:** 2026-06-03 · **Версия кода:** [v3.46.4](releases/v3.46.4.md) · **Бот:** [@break_remind_bot](https://t.me/break_remind_bot)
+**Дата:** 2026-06-15 · **Версия кода:** [v3.47.0](releases/v3.47.0.md) · **Бот:** [@break_remind_bot](https://t.me/break_remind_bot)
 
 Продукт **готов к эксплуатации**. Запланированный roadmap (A–L, assignee v3.46) **закрыт в коде и на prod**. Дальнейшая разработка — только по явному запросу (баги, регуляторика, новые фичи).
 
@@ -16,7 +16,7 @@
 | Оплата: **Telegram Stars** (`/thanks`) | ✅ | [stars-tips.md](guides/stars-tips.md) — без ЮKassa и др. шлюзов |
 | Автор в продукте | ✅ | [author-presence.md](guides/author-presence.md) |
 | Admin / audit / broadcast | ✅ | [admin-mode.md](guides/admin-mode.md) |
-| CI + 597 тестов + 5 smoke | ✅ | [quality-metrics.md](guides/quality-metrics.md) |
+| CI + 622 теста + 5 smoke | ✅ | [quality-metrics.md](guides/quality-metrics.md) |
 
 ---
 
@@ -37,7 +37,7 @@ python -m pytest -q
 python scripts/verify_ops.py
 ```
 
-Ожидание: ruff OK · 597 passed · `verify_ops OK · v3.46.4`
+Ожидание: ruff OK · 622 passed · `verify_ops OK · v3.47.0`
 
 ---
 
@@ -68,4 +68,4 @@ python scripts/verify_ops.py
 
 ---
 
-*Product v1.0 = релизная линия v3.46.4. Semver приложения остаётся 3.x.*
+*Product v1.0 = релизная линия v3.47.0. Semver приложения остаётся 3.x.*

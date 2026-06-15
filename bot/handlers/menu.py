@@ -27,11 +27,14 @@ from bot.keyboards.reply import (
     BTN_LIST,
     BTN_MORE,
     BTN_SEARCH,
+    BTN_SETTINGS,
     BTN_STATS,
+    BTN_STATUS,
     BTN_TIMEZONE,
     MENU_BUTTON_TEXTS,
     menu_keyboard_for_chat,
 )
+from bot.services.create_wizard import clear_create_wizard, start_create_wizard
 from bot.services.drafts import clear_edit_pending, clear_search_pending, set_search_pending
 from bot.services.reminders_ui import send_active_reminders
 from bot.services.chat_ctx import chat_kind_from_chat, tz_scope_label
@@ -43,7 +46,7 @@ from bot.services.pending_tasks import clear_pending_task, pop_pending_task
 from bot.services.nlp.ambiguous_time import phrase_from_ambiguous_choice, phrase_from_day_only_choice
 from bot.services.help_display import format_help_for_chat, format_help_for_message
 from bot.texts.messages import (
-    CREATE_HINT,
+    CREATE_WIZARD_PROMPT,
     EXAMPLES_INTRO,
     EXAMPLE_PHRASES,
     phrase_from_task_preset,
@@ -63,6 +66,7 @@ def _clear_modes(user_id: int) -> None:
     clear_pending_task(user_id)
     clear_pending_assignee(user_id)
     clear_all_tip_custom(user_id)
+    clear_create_wizard(user_id)
 
 
 @router.message(Command("help"))
@@ -134,10 +138,17 @@ async def handle_menu_buttons(message: Message, bot) -> None:
             reply_markup=more_menu_keyboard(message.from_user.id),
         )
     elif text == BTN_CREATE:
+        start_create_wizard(message.from_user.id)
         await message.answer(
-            CREATE_HINT,
+            CREATE_WIZARD_PROMPT,
             reply_markup=menu_keyboard_for_chat(message.chat.id, message.from_user.id),
         )
+    elif text == BTN_STATUS:
+        await _send_status(message, bot)
+    elif text == BTN_SETTINGS:
+        from bot.handlers.settings import cmd_settings
+
+        await cmd_settings(message)
     elif text == BTN_TIMEZONE:
         label = tz_scope_label(chat_kind_from_chat(message.chat))
         await message.answer(f"🕐 Часовой пояс ({label}):", reply_markup=timezone_keyboard())
@@ -179,7 +190,8 @@ async def menu_create(callback: CallbackQuery, bot) -> None:
         )
         return
     await safe_callback_answer(callback)
-    await callback.message.answer(CREATE_HINT)
+    start_create_wizard(callback.from_user.id)
+    await callback.message.answer(CREATE_WIZARD_PROMPT)
 
 
 @router.callback_query(F.data == "menu:thanks")

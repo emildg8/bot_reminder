@@ -53,7 +53,7 @@ def admin_mode_keyboard(*, admin_tools: bool) -> InlineKeyboardMarkup:
     rows.append(
         [
             InlineKeyboardButton(text="🎛 Панель", callback_data="admin:panel"),
-            InlineKeyboardButton(text="📊 Статус", callback_data="menu:status"),
+            InlineKeyboardButton(text="📡 Статус", callback_data="menu:status"),
         ]
     )
     rows.append([InlineKeyboardButton(text="❓ Справка", callback_data="menu:help")])

@@ -4,20 +4,28 @@ from aiogram import Bot, F, Router
 from aiogram.types import CallbackQuery, Message
 
 from bot.config import settings
-from bot.db.repository import async_session, get_or_create_user, get_reminder
+from bot.db.repository import async_session, get_last_active_user_reminder, get_or_create_user, get_reminder
 from bot.keyboards.inline import confirm_reminder_keyboard, task_time_keyboard
 from bot.keyboards.reply import menu_keyboard_for_chat
 from bot.services.chat_delivery import resolve_delivery_chat_id
 from bot.services.chat_permissions import bot_can_post_reminders, format_bot_cannot_post_hint
-from bot.services.collective_confirm import collective_dm_failed_suffix, send_collective_confirm
+from bot.services.collective_confirm import (
+    collective_dm_failed_suffix,
+    send_collective_confirm,
+    send_collective_dm_onboarding,
+)
 from bot.services.collective_preview import build_group_confirm_preview
-from bot.services.drafts import clear_edit_pending, pop_edit_pending, set_edit_pending, store_draft
+from bot.services.drafts import clear_edit_pending, pop_edit_pending, set_draft_group_hint, set_edit_pending, store_draft
 from bot.services.pending_tasks import store_pending_task
 from bot.services.mention_create import extract_create_mention, mention_was_provided
 from bot.services.mention_resolve import resolve_mention_user_id
 from bot.services.ambiguous_prompt import offer_ambiguous_time_choice
 from bot.services.nlp.llm_parser import parse_all_reminders
-from bot.services.reminder_display import format_batch_parsed_summary_html, format_parsed_summary_html
+from bot.services.reminder_display import (
+    format_batch_parsed_summary_html,
+    format_confirm_summary_compact,
+    format_parsed_summary_html,
+)
 from bot.services.chat_ctx import ChatKind, chat_kind_from_chat
 from bot.texts.messages import (
     format_confirm_card,
@@ -41,8 +49,24 @@ async def cmd_edit(message: Message, bot: Bot) -> None:
     reminder_id_str, new_phrase = match.group(1), match.group(2)
 
     if reminder_id_str is None:
+        async with async_session() as session:
+            from bot.services.chat_delivery import resolve_delivery_chat_id
+
+            list_chat_id = await resolve_delivery_chat_id(
+                session, message.chat.id, message.chat.type
+            )
+            last = await get_last_active_user_reminder(
+                session, list_chat_id, message.from_user.id
+            )
+        if last is not None and new_phrase:
+            await _start_edit_flow(message, last.id, new_phrase, bot)
+            return
+        if last is not None and new_phrase is None:
+            await _start_edit_flow(message, last.id, None, bot)
+            return
         await message.answer(
             "Формат:\n"
+            "<code>/edit</code> — изменить последнее активное\n"
             "<code>/edit 24</code> — затем новая фраза\n"
             "<code>/edit 24 через 2 часа новый текст</code>\n\n"
             "В группе кнопки ✏️ нет — только команды.\n"
@@ -168,6 +192,7 @@ async def _parse_and_confirm_edit(
         if len(parsed_items) > 1
         else format_parsed_summary_html(parsed_items[0], timezone)
     )
+    compact_summary = format_confirm_summary_compact(parsed_items, timezone)
     prefix = format_mention_assignee_line(
         mention_telegram_id,
         mention.username,
@@ -199,9 +224,9 @@ async def _parse_and_confirm_edit(
     if chat_kind != ChatKind.PRIVATE:
         body = prefix + summary
     else:
-        body = format_confirm_card(summary, is_edit=True)
+        body = format_confirm_card(compact_summary, is_edit=True, compact=True)
         if len(parsed_items) > 1:
-            body = body.replace("Подтверди действие:", "Подтверди замену:")
+            body = body.replace("Подтверди:", "Подтверди замену:")
         if prefix:
             body = prefix + body
 
@@ -214,7 +239,7 @@ async def _parse_and_confirm_edit(
             mention_source=mention.source,
             mention_resolved=mention_resolved,
         )
-        sent_dm, group_hint = await send_collective_confirm(
+        sent_dm, group_hint, hint_msg_id = await send_collective_confirm(
             bot,
             user_id=user_id,
             collective_chat_id=message.chat.id,
@@ -225,8 +250,16 @@ async def _parse_and_confirm_edit(
             group_preview=group_preview,
             reply_to_message_id=message.message_id,
         )
+        if sent_dm and hint_msg_id is not None:
+            set_draft_group_hint(draft_id, user_id, hint_msg_id)
         if not sent_dm:
             me = await bot.get_me()
+            await send_collective_dm_onboarding(
+                bot,
+                collective_chat_id=message.chat.id,
+                bot_username=me.username,
+                reply_to_message_id=message.message_id,
+            )
             await message.answer(
                 body + collective_dm_failed_suffix(me.username),
                 reply_markup=confirm_reminder_keyboard(draft_id, edit_id=reminder_id),

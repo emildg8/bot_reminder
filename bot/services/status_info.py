@@ -23,4 +23,4 @@ def format_next_reminder_line(reminders: list[Reminder], timezone: str) -> str |
     tz_label = format_timezone_label(reminder.timezone or timezone)
     when = run_at.strftime("%d.%m %H:%M")
     text = reminder.text if len(reminder.text) <= 40 else reminder.text[:37] + "…"
-    return f"⏭ Ближайшее: <b>{when}</b> ({tz_label}) · #{reminder.id} · {text}"
+    return f"⏭ Ближайшее: <b>{when}</b> ({tz_label}) · {text} <i>#{reminder.id}</i>"

@@ -1,6 +1,6 @@
 # Режим администратора / пользователя
 
-Для ID из `ADMIN_TELEGRAM_IDS` (и встроенных в `bot/config.py`).
+Для ID из `ADMIN_TELEGRAM_IDS` в `.env` (узнай свой id через [@userinfobot](https://t.me/userinfobot)).
 
 ## Зачем
 

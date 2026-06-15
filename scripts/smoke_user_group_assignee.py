@@ -197,8 +197,8 @@ async def main() -> int:
         _safe_print(f"  {body}")
         if "v3.46" not in body and __version__ not in body:
             errors.append("/ping: нет версии")
-        if "Group Privacy" not in body:
-            errors.append("/ping: нет строки Group Privacy в группе")
+        if "Конфиденциальность" not in body and "Group Privacy" not in body:
+            errors.append("/ping: нет строки конфиденциальности в группе")
     else:
         errors.append("/ping: нет answer")
 

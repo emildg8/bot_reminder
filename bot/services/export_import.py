@@ -12,6 +12,8 @@ class ImportResult:
     parsed: ParsedReminder
     timezone: str
     mention_telegram_id: int | None
+    mention_username: str | None
+    mention_source: str | None
     weekdays_mask: int | None
 
 
@@ -36,6 +38,10 @@ def parse_import_item(item: dict, default_timezone: str) -> ImportResult:
 
     mention_raw = item.get("mention_telegram_id")
     mention_telegram_id = int(mention_raw) if mention_raw is not None else None
+    mention_username_raw = item.get("mention_username")
+    mention_username = str(mention_username_raw).strip() or None if mention_username_raw else None
+    mention_source_raw = item.get("mention_source")
+    mention_source = str(mention_source_raw).strip() or None if mention_source_raw else None
 
     parsed = ParsedReminder(
         text=text_val,
@@ -51,5 +57,7 @@ def parse_import_item(item: dict, default_timezone: str) -> ImportResult:
         parsed=parsed,
         timezone=tz,
         mention_telegram_id=mention_telegram_id,
+        mention_username=mention_username,
+        mention_source=mention_source,
         weekdays_mask=weekdays_mask,
     )

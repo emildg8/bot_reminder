@@ -27,7 +27,7 @@ def upgrade() -> None:
         sa.Column("id", sa.Integer(), nullable=False),
         sa.Column("admin_telegram_id", sa.BigInteger(), nullable=False),
         sa.Column("action", sa.String(length=512), nullable=False),
-        sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False),
+        sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.text("(CURRENT_TIMESTAMP)"), nullable=False),
         sa.PrimaryKeyConstraint("id"),
     )
     op.create_index("ix_admin_actions_admin_telegram_id", "admin_actions", ["admin_telegram_id"])
@@ -37,7 +37,7 @@ def upgrade() -> None:
         sa.Column("admin_telegram_id", sa.BigInteger(), nullable=False),
         sa.Column("text", sa.String(length=4096), nullable=False),
         sa.Column("filter", sa.String(length=16), nullable=False, server_default="all"),
-        sa.Column("updated_at", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False),
+        sa.Column("updated_at", sa.DateTime(timezone=True), server_default=sa.text("(CURRENT_TIMESTAMP)"), nullable=False),
         sa.PrimaryKeyConstraint("admin_telegram_id"),
     )
     op.create_table(
@@ -46,7 +46,7 @@ def upgrade() -> None:
         sa.Column("user_telegram_id", sa.BigInteger(), nullable=False),
         sa.Column("charge_id", sa.String(length=128), nullable=False),
         sa.Column("stars_amount", sa.Integer(), nullable=False),
-        sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False),
+        sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.text("(CURRENT_TIMESTAMP)"), nullable=False),
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("charge_id"),
     )

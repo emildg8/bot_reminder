@@ -17,6 +17,7 @@ make migrate   # alembic upgrade head (на сервере — автомати�
 - [ ] **Startup command:** `bash start.sh` (не `pip install bot`!)
 - [ ] Dismiss «Missing Package bot» → **не** Add to Startup
 - [ ] `.env` на сервере: `BOT_TOKEN`, **`GROQ_API_KEY`** (голос без local Whisper)
+- [ ] `PROXY_MODE=direct` на Linux/Docker/Wispbyte (без farm Clash)
 - [ ] `LOCAL_WHISPER_ENABLED=false` (по умолчанию)
 - [ ] `data/` доступна для записи (SQLite, logs, backups)
 

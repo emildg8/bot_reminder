@@ -66,6 +66,8 @@ class Reminder(Base):
     chat_id: Mapped[int] = mapped_column(BigInteger, index=True)
     created_by_telegram_id: Mapped[int] = mapped_column(BigInteger, index=True)
     mention_telegram_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    mention_username: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    mention_source: Mapped[str | None] = mapped_column(String(16), nullable=True)
     timezone: Mapped[str] = mapped_column(String(64), default="Europe/Moscow")
     text: Mapped[str] = mapped_column(String(512))
     kind: Mapped[str] = mapped_column(String(16))

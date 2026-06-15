@@ -12,7 +12,13 @@ from bot.db.repository import (
     update_user_timezone,
 )
 from bot.handlers.create import _process_text_and_reply
-from bot.keyboards.inline import main_menu_inline_keyboard, developer_made_by_keyboard, timezone_keyboard, timezone_offset_keyboard
+from bot.keyboards.inline import (
+    developer_made_by_keyboard,
+    group_welcome_keyboard,
+    main_menu_inline_keyboard,
+    timezone_keyboard,
+    timezone_offset_keyboard,
+)
 from bot.keyboards.reply import menu_keyboard_for_chat
 from bot.services.admin_access import is_admin_listed, is_bot_admin
 from bot.services.bot_privacy import format_group_privacy_user_hint
@@ -52,16 +58,21 @@ async def _finish_onboarding(callback: CallbackQuery) -> None:
         )
         await complete_user_onboarding(session, user)
     await callback.message.edit_reply_markup(reply_markup=None)
+    combined_rows = (
+        main_menu_inline_keyboard().inline_keyboard
+        + developer_made_by_keyboard().inline_keyboard
+    )
+    from aiogram.types import InlineKeyboardMarkup
+
     await callback.message.answer(
-        "⌨️ Меню:",
+        format_developer_made_by_line() + "\n\n⌨️ Кнопки внизу — основное меню.",
+        reply_markup=InlineKeyboardMarkup(inline_keyboard=combined_rows),
+    )
+    await callback.message.answer(
+        "Готово!",
         reply_markup=menu_keyboard_for_chat(
             callback.message.chat.id, callback.from_user.id
         ),
-    )
-    await callback.message.answer("⚡️ Быстрые действия:", reply_markup=main_menu_inline_keyboard())
-    await callback.message.answer(
-        format_developer_made_by_line(),
-        reply_markup=developer_made_by_keyboard(),
     )
 
 
@@ -103,7 +114,10 @@ async def cmd_start(message: Message) -> None:
         privacy_hint = format_group_privacy_user_hint(
             can_read_all_group_messages=me.can_read_all_group_messages,
         )
-        await message.answer(format_collective_welcome(kind, me.username, privacy_hint=privacy_hint))
+        await message.answer(
+            format_collective_welcome(kind, me.username, privacy_hint=privacy_hint),
+            reply_markup=group_welcome_keyboard(me.username) if kind != ChatKind.CHANNEL else None,
+        )
         return
 
     await message.answer(

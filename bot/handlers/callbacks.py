@@ -23,7 +23,7 @@ from bot.keyboards.inline import (
     snooze_picker_keyboard,
 )
 from bot.keyboards.reply import menu_keyboard_for_chat
-from bot.services.drafts import DraftEntry, discard_draft, pop_draft, store_draft
+from bot.services.drafts import DraftEntry, discard_draft, get_draft, pop_draft, store_draft
 from bot.services.duplicates import find_duplicate_reminder
 from bot.services.reminder_create import create_and_schedule_items
 from bot.services.reminder_history import log_reminder_event
@@ -78,6 +78,78 @@ def _draft_target(entry: DraftEntry, callback: CallbackQuery) -> tuple[int, Chat
     return callback.message.chat.id, collective
 
 
+async def _notify_collective_created(
+    bot: Bot,
+    entry: DraftEntry,
+    *,
+    user,
+    created: list[tuple[int, str, str]],
+    collective: ChatKind,
+    target_chat_id: int,
+) -> None:
+    if len(created) == 1:
+        rid, when, text = created[0]
+        notice = format_collective_created_notice(
+            creator_username=user.username,
+            creator_user_id=user.id,
+            reminder_id=rid,
+            when=when,
+            text=text,
+            chat_kind=collective,
+            mention_user_id=entry.mention_telegram_id,
+            mention_username=entry.mention_username,
+            mention_source=entry.mention_source,
+        )
+    else:
+        notice = format_collective_batch_notice(
+            creator_username=user.username,
+            creator_user_id=user.id,
+            count=len(created),
+            chat_kind=collective,
+        )
+
+    if entry.group_hint_message_id:
+        try:
+            await bot.edit_message_text(
+                notice,
+                chat_id=entry.collective_chat_id,
+                message_id=entry.group_hint_message_id,
+            )
+            return
+        except Exception as exc:
+            logger.warning(
+                "Cannot edit collective ack to created notice in %s: %s",
+                entry.collective_chat_id,
+                exc,
+            )
+
+    try:
+        await bot.send_message(entry.collective_chat_id, notice)
+    except Exception as exc:
+        logger.warning(
+            "Cannot send collective created notice to %s: %s",
+            entry.collective_chat_id,
+            exc,
+        )
+        try:
+            await bot.send_message(
+                user.id,
+                "⚠️ Напоминание создано, но группу уведомить не удалось — проверь права бота.",
+            )
+        except Exception:
+            pass
+
+    if not await bot_can_post_reminders(bot, target_chat_id):
+        try:
+            await bot.send_message(entry.collective_chat_id, format_bot_cannot_post_hint())
+        except Exception as exc:
+            logger.warning(
+                "Cannot send bot permissions hint to %s: %s",
+                entry.collective_chat_id,
+                exc,
+            )
+
+
 async def _reply_after_create(
     callback: CallbackQuery,
     bot: Bot,
@@ -110,51 +182,14 @@ async def _reply_after_create(
         await callback.message.edit_text(format_batch_created(created, collective=collective))
 
     if collective is not None and entry and entry.collective_chat_id:
-        user = callback.from_user
-        if len(created) == 1:
-            rid, when, text = created[0]
-            notice = format_collective_created_notice(
-                creator_username=user.username,
-                creator_user_id=user.id,
-                reminder_id=rid,
-                when=when,
-                text=text,
-                chat_kind=collective,
-                mention_user_id=entry.mention_telegram_id,
-                mention_username=entry.mention_username,
-                mention_source=entry.mention_source,
-            )
-        else:
-            notice = format_collective_batch_notice(
-                creator_username=user.username,
-                creator_user_id=user.id,
-                count=len(created),
-                chat_kind=collective,
-            )
-        try:
-            await bot.send_message(entry.collective_chat_id, notice)
-        except Exception as exc:
-            logger.warning(
-                "Cannot send collective created notice to %s: %s",
-                entry.collective_chat_id,
-                exc,
-            )
-            try:
-                await bot.send_message(
-                    user.id,
-                    "⚠️ Напоминание создано, но группу уведомить не удалось — проверь права бота.",
-                )
-            except Exception:
-                pass
-        if not await bot_can_post_reminders(bot, target_chat_id):
-            try:
-                await bot.send_message(entry.collective_chat_id, format_bot_cannot_post_hint())
-            except Exception as exc:
-                logger.warning(
-                    "Cannot send bot permissions hint to %s: %s",
-                    entry.collective_chat_id,
-                    exc,
-                )
+        await _notify_collective_created(
+            bot,
+            entry,
+            user=callback.from_user,
+            created=created,
+            collective=collective,
+            target_chat_id=target_chat_id,
+        )
     elif collective is not None:
         if not await bot_can_post_reminders(bot, target_chat_id):
             await callback.message.answer(format_bot_cannot_post_hint())
@@ -210,6 +245,7 @@ async def _create_from_draft(
                     collective_chat_id=entry.collective_chat_id,
                     collective_chat_kind=entry.collective_chat_kind,
                     delivery_chat_id=entry.delivery_chat_id,
+                    group_hint_message_id=entry.group_hint_message_id,
                 )
                 dup_body = (
                     f"⚠️ Похожее напоминание уже есть (#{duplicate.id}).\n"
@@ -217,7 +253,7 @@ async def _create_from_draft(
                 )
                 dup_kb = duplicate_confirm_keyboard(new_draft_id, duplicate.id)
                 if entry.collective_chat_id and collective_kind:
-                    sent_dm, _group_hint = await send_collective_duplicate_confirm(
+                    sent_dm, _group_hint, _hint_id = await send_collective_duplicate_confirm(
                         bot,
                         user_id=callback.from_user.id,
                         collective_chat_id=entry.collective_chat_id,
@@ -245,6 +281,8 @@ async def _create_from_draft(
             timezone=tz,
             parsed_items=entry.parsed_items,
             mention_telegram_id=entry.mention_telegram_id,
+            mention_username=entry.mention_username,
+            mention_source=entry.mention_source,
         )
 
     await _reply_after_create(callback, bot, created, entry=entry)
@@ -299,6 +337,8 @@ async def confirm_edit_reminder(callback: CallbackQuery, bot: Bot) -> None:
             )
             if entry.mention_provided:
                 reminder.mention_telegram_id = entry.mention_telegram_id
+                reminder.mention_username = entry.mention_username
+                reminder.mention_source = entry.mention_source
                 await session.commit()
             schedule_reminder(bot, reminder_id, next_run, timezone=tz)
             refreshed = await get_reminder(session, reminder_id)
@@ -318,12 +358,28 @@ async def confirm_edit_reminder(callback: CallbackQuery, bot: Bot) -> None:
                 timezone=tz,
                 parsed_items=entry.parsed_items,
                 mention_telegram_id=entry.mention_telegram_id,
+                mention_username=entry.mention_username,
+                mention_source=entry.mention_source,
             )
             await callback.message.edit_text(
                 format_edit_replaced(reminder_id, created, collective=collective)
             )
 
-    if entry.collective_chat_id and collective is not None and len(entry.parsed_items) > 1:
+    if entry.collective_chat_id and collective is not None and len(entry.parsed_items) == 1:
+        if entry.group_hint_message_id:
+            try:
+                await bot.edit_message_text(
+                    "✅",
+                    chat_id=entry.collective_chat_id,
+                    message_id=entry.group_hint_message_id,
+                )
+            except Exception as exc:
+                logger.warning(
+                    "Cannot edit collective ack on edit confirm in %s: %s",
+                    entry.collective_chat_id,
+                    exc,
+                )
+    elif entry.collective_chat_id and collective is not None and len(entry.parsed_items) > 1:
         try:
             await bot.send_message(
                 entry.collective_chat_id,
@@ -342,10 +398,28 @@ async def confirm_edit_reminder(callback: CallbackQuery, bot: Bot) -> None:
 
 
 @router.callback_query(lambda c: c.data and c.data.startswith("cancel:"))
-async def cancel_draft(callback: CallbackQuery) -> None:
+async def cancel_draft(callback: CallbackQuery, bot: Bot) -> None:
     draft_id = callback.data.split(":", 1)[1]
+    entry = get_draft(draft_id, callback.from_user.id)
     discard_draft(draft_id, callback.from_user.id)
     await callback.message.edit_text("Отменено.")
+    if (
+        entry
+        and entry.collective_chat_id
+        and entry.group_hint_message_id
+    ):
+        try:
+            await bot.edit_message_text(
+                "❌ Отменено",
+                chat_id=entry.collective_chat_id,
+                message_id=entry.group_hint_message_id,
+            )
+        except Exception as exc:
+            logger.warning(
+                "Cannot edit collective ack on cancel in %s: %s",
+                entry.collective_chat_id,
+                exc,
+            )
     await safe_callback_answer(callback)
 
 

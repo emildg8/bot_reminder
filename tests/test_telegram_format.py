@@ -47,6 +47,18 @@ def test_explicit_mention():
     assert "@alice" in text
 
 
+def test_username_without_id_in_group():
+    text = format_reminder_message(
+        "посуду",
+        mention_username="mokew2222",
+        creator_user_id=99,
+        creator_username="boss",
+        chat_id=-1001,
+    )
+    assert "@mokew2222" in text
+    assert "tg://user?id=99" not in text
+
+
 def test_channel_signature():
     text = format_reminder_message(
         "новый пост",

@@ -50,8 +50,9 @@ def test_created_notice():
 @pytest.mark.asyncio
 async def test_send_collective_confirm():
     bot = AsyncMock()
+    bot.send_message.return_value = type("Msg", (), {"message_id": 555})()
     kb = InlineKeyboardMarkup(inline_keyboard=[])
-    dm_ok, hint_ok = await send_collective_confirm(
+    dm_ok, hint_ok, hint_id = await send_collective_confirm(
         bot,
         user_id=123,
         collective_chat_id=-100,
@@ -62,6 +63,7 @@ async def test_send_collective_confirm():
     )
     assert dm_ok is True
     assert hint_ok is True
+    assert hint_id == 555
     assert bot.send_message.await_count == 2
 
 
@@ -86,9 +88,9 @@ async def test_send_collective_confirm_with_reply():
 @pytest.mark.asyncio
 async def test_send_collective_confirm_hint_retry():
     bot = AsyncMock()
-    bot.send_message.side_effect = [None, Exception("html"), None]
+    bot.send_message.side_effect = [None, Exception("html"), type("Msg", (), {"message_id": 1})()]
     kb = InlineKeyboardMarkup(inline_keyboard=[])
-    dm_ok, hint_ok = await send_collective_confirm(
+    dm_ok, hint_ok, hint_id = await send_collective_confirm(
         bot,
         user_id=123,
         collective_chat_id=-100,
@@ -99,6 +101,7 @@ async def test_send_collective_confirm_hint_retry():
     )
     assert dm_ok is True
     assert hint_ok is True
+    assert hint_id == 1
     assert bot.send_message.await_count == 3
 
 
@@ -108,7 +111,7 @@ async def test_send_collective_confirm_hint_fail_increments_metric():
     bot.send_message.side_effect = [None, Exception("html"), Exception("plain")]
     kb = InlineKeyboardMarkup(inline_keyboard=[])
     before = group_hint_failure_count()
-    dm_ok, hint_ok = await send_collective_confirm(
+    dm_ok, hint_ok, hint_id = await send_collective_confirm(
         bot,
         user_id=123,
         collective_chat_id=-100,
@@ -119,6 +122,7 @@ async def test_send_collective_confirm_hint_fail_increments_metric():
     )
     assert dm_ok is True
     assert hint_ok is False
+    assert hint_id is None
     assert group_hint_failure_count() == before + 1
 
 
@@ -127,7 +131,7 @@ async def test_send_collective_confirm_dm_failed():
     bot = AsyncMock()
     bot.send_message.side_effect = [Exception("blocked")]
     kb = InlineKeyboardMarkup(inline_keyboard=[])
-    dm_ok, hint_ok = await send_collective_confirm(
+    dm_ok, hint_ok, hint_id = await send_collective_confirm(
         bot,
         user_id=123,
         collective_chat_id=-100,
@@ -138,4 +142,5 @@ async def test_send_collective_confirm_dm_failed():
     )
     assert dm_ok is False
     assert hint_ok is False
+    assert hint_id is None
     assert bot.send_message.await_count == 1

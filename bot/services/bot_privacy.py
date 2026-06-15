@@ -8,19 +8,20 @@ def format_group_privacy_admin_warning(*, can_read_all_group_messages: bool | No
     if can_read_all_group_messages is not False:
         return None
     return (
-        "⚠️ <b>Group Privacy включён</b>\n\n"
+        "⚠️ <b>Конфиденциальность группы</b>\n\n"
         "Бот не получает @, набранный вручную — пользователи видят тишину.\n"
         "Работает: <code>/remind@бот …</code> или @ из списка.\n\n"
-        "BotFather → Bot Settings → Group Privacy → <b>Turn off</b>."
+        "Настройки группы → <b>Конфиденциальность</b> → разрешить боту читать все сообщения.\n"
+        "Или BotFather → Bot Settings → Group Privacy → <b>Turn off</b>."
     )
 
 
 def format_group_privacy_status(*, can_read_all_group_messages: bool | None) -> str:
     if can_read_all_group_messages is True:
-        return "Group Privacy: <b>выкл</b> (ручной @ доходит)"
+        return "Конфиденциальность: <b>выкл</b> (ручной @ доходит)"
     if can_read_all_group_messages is False:
-        return "Group Privacy: <b>вкл</b> — /remind или @ из списка"
-    return "Group Privacy: <b>?</b>"
+        return "Конфиденциальность: <b>вкл</b> — /remind или @ из списка"
+    return "Конфиденциальность: <b>?</b>"
 
 
 def format_group_privacy_user_hint(*, can_read_all_group_messages: bool | None) -> str:
@@ -28,10 +29,10 @@ def format_group_privacy_user_hint(*, can_read_all_group_messages: bool | None) 
     if can_read_all_group_messages is not False:
         return ""
     return (
-        "\n\n🔒 <b>Group Privacy включён</b> (BotFather)\n"
+        "\n\n🔒 <b>Конфиденциальность группы включена</b>\n"
         "Ручной @ бот <b>не получает</b> — ответа не будет.\n"
         "✅ Работает: <code>/remind@бот …</code> или @ из списка.\n"
-        "Админам: BotFather → Group Privacy → <b>Turn off</b>."
+        "Админам: Настройки группы → Конфиденциальность."
     )
 
 

@@ -30,10 +30,9 @@ def test_private_help_uses_placeholder_ids():
 
 def test_group_help_assignee_and_delete_yes():
     text = format_help(ChatKind.SUPERGROUP)
-    assert "На участника" in text
-    assert "👤" in text
-    assert "/delete" in text and "yes" in text.lower()
+    assert "Сначала" in text
     assert "/remind" in text
+    assert "/delete" in text and "yes" in text.lower()
     assert "/edit" in text
 
 

@@ -18,6 +18,7 @@ from bot.services.chat_ctx import ChatKind, chat_kind_from_chat, is_group_chat
 from bot.services.chat_delivery import resolve_delivery_chat_id
 from bot.services.stt_errors import format_stt_error
 from bot.services.timezone_ctx import get_effective_timezone
+from bot.services.create_wizard import consume_wizard_text_step
 from bot.services.drafts import pop_search_pending
 from bot.services.pending_tasks import get_pending_task, store_pending_task
 from bot.services.mention_parse import extract_username_candidates, strip_leading_bot_mention
@@ -198,6 +199,13 @@ async def _route_user_phrase(
     *,
     source_label: str = "",
 ) -> None:
+    if consume_wizard_text_step(message.from_user.id) and not source_label:
+        store_pending_task(message.from_user.id, text.strip())
+        await message.answer(
+            "🕐 <b>Когда напомнить?</b>",
+            reply_markup=task_time_keyboard(),
+        )
+        return
     if pop_search_pending(message.from_user.id):
         await send_search_results(message, text)
         return

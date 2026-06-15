@@ -71,5 +71,9 @@ def test_list_line_interval():
 
 def test_export_dict_has_mention():
     r = _reminder(mention_telegram_id=42)
+    r.mention_username = "ivan"
+    r.mention_source = "text"
     d = reminder_to_export_dict(r)
     assert d["mention_telegram_id"] == 42
+    assert d["mention_username"] == "ivan"
+    assert d["mention_source"] == "text"

@@ -155,12 +155,16 @@ async def create_reminder(
     daily_time: time | None = None,
     weekdays_mask: int | None = None,
     mention_telegram_id: int | None = None,
+    mention_username: str | None = None,
+    mention_source: str | None = None,
 ) -> Reminder:
     reminder = Reminder(
         user_id=user_id,
         chat_id=chat_id,
         created_by_telegram_id=created_by_telegram_id,
         mention_telegram_id=mention_telegram_id,
+        mention_username=mention_username,
+        mention_source=mention_source,
         timezone=timezone,
         text=text,
         kind=kind,
@@ -187,6 +191,18 @@ async def get_active_chat_reminders(session: AsyncSession, chat_id: int) -> list
         .order_by(Reminder.created_at.desc())
     )
     return list(result.scalars().all())
+
+
+async def get_last_active_user_reminder(
+    session: AsyncSession,
+    chat_id: int,
+    user_telegram_id: int,
+) -> Reminder | None:
+    reminders = await get_active_chat_reminders(session, chat_id)
+    for reminder in reminders:
+        if reminder.created_by_telegram_id == user_telegram_id:
+            return reminder
+    return None
 
 
 async def search_chat_reminders(

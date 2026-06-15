@@ -13,12 +13,30 @@ TIMEZONE_OPTIONS = [
 ]
 
 
+def group_welcome_keyboard(bot_username: str | None) -> InlineKeyboardMarkup:
+    uname = bot_username or "bot"
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text="📩 Открыть бота в личке",
+                    url=f"https://t.me/{uname}?start=group",
+                )
+            ],
+        ]
+    )
+
+
+def collective_open_bot_keyboard(bot_username: str | None) -> InlineKeyboardMarkup:
+    return group_welcome_keyboard(bot_username)
+
+
 def timezone_keyboard() -> InlineKeyboardMarkup:
     rows = [
         [InlineKeyboardButton(text=label, callback_data=f"tz:{value}")]
         for value, label in TIMEZONE_OPTIONS
     ]
-    rows.append([InlineKeyboardButton(text="Другой пояс (UTC)…", callback_data="tz_menu:offset")])
+    rows.append([InlineKeyboardButton(text="🌍 Редко нужно (UTC)…", callback_data="tz_menu:offset")])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
@@ -45,10 +63,8 @@ def confirm_reminder_keyboard(draft_id: str, edit_id: int | None = None) -> Inli
     confirm_label = "✅ Сохранить" if edit_id else "✅ Создать"
     return InlineKeyboardMarkup(
         inline_keyboard=[
-            [
-                InlineKeyboardButton(text=confirm_label, callback_data=confirm_data),
-                InlineKeyboardButton(text="❌ Отмена", callback_data=f"cancel:{draft_id}"),
-            ]
+            [InlineKeyboardButton(text=confirm_label, callback_data=confirm_data)],
+            [InlineKeyboardButton(text="❌ Отмена", callback_data=f"cancel:{draft_id}")],
         ]
     )
 
@@ -108,7 +124,7 @@ def more_menu_keyboard(telegram_id: int | None = None) -> InlineKeyboardMarkup:
         ],
         [
             InlineKeyboardButton(text="🕐 Часовой пояс", callback_data="menu:timezone"),
-            InlineKeyboardButton(text="⚙️ Отложить", callback_data="menu:settings"),
+            InlineKeyboardButton(text="⚙️ Настройки отложения", callback_data="menu:settings"),
         ],
         [
             InlineKeyboardButton(text="❓ Помощь", callback_data="menu:help"),
@@ -169,22 +185,38 @@ def settings_snooze_keyboard(_presets: list[int], step: int) -> InlineKeyboardMa
     )
 
 
+def _reminder_action_rows(page_reminders, viewer_telegram_id: int, *, simple: bool) -> list[list[InlineKeyboardButton]]:
+    rows: list[list[InlineKeyboardButton]] = []
+    for reminder in page_reminders:
+        if reminder.created_by_telegram_id != viewer_telegram_id:
+            continue
+        if simple:
+            short = reminder.text[:12] + "…" if len(reminder.text) > 12 else reminder.text
+            rows.append(
+                [
+                    InlineKeyboardButton(text=f"✏️ {short}", callback_data=f"edit:{reminder.id}"),
+                    InlineKeyboardButton(text="🗑", callback_data=f"del_confirm:{reminder.id}"),
+                ]
+            )
+        else:
+            rows.append(
+                [
+                    InlineKeyboardButton(text=f"#{reminder.id} ✏️", callback_data=f"edit:{reminder.id}"),
+                    InlineKeyboardButton(text=f"#{reminder.id} 🗑", callback_data=f"del_confirm:{reminder.id}"),
+                ]
+            )
+    return rows
+
+
 def list_page_keyboard(
     page_reminders,
     viewer_telegram_id: int,
     page: int,
     total_pages: int,
+    *,
+    simple: bool = False,
 ) -> InlineKeyboardMarkup | None:
-    rows: list[list[InlineKeyboardButton]] = []
-    for reminder in page_reminders:
-        if reminder.created_by_telegram_id != viewer_telegram_id:
-            continue
-        rows.append(
-            [
-                InlineKeyboardButton(text=f"#{reminder.id} ✏️", callback_data=f"edit:{reminder.id}"),
-                InlineKeyboardButton(text=f"#{reminder.id} 🗑", callback_data=f"del_confirm:{reminder.id}"),
-            ]
-        )
+    rows = _reminder_action_rows(page_reminders, viewer_telegram_id, simple=simple)
 
     nav: list[InlineKeyboardButton] = []
     if page > 0:
@@ -211,17 +243,10 @@ def search_page_keyboard(
     viewer_telegram_id: int,
     page: int,
     total_pages: int,
+    *,
+    simple: bool = True,
 ) -> InlineKeyboardMarkup | None:
-    rows: list[list[InlineKeyboardButton]] = []
-    for reminder in page_reminders:
-        if reminder.created_by_telegram_id != viewer_telegram_id:
-            continue
-        rows.append(
-            [
-                InlineKeyboardButton(text=f"#{reminder.id} ✏️", callback_data=f"edit:{reminder.id}"),
-                InlineKeyboardButton(text=f"#{reminder.id} 🗑", callback_data=f"del_confirm:{reminder.id}"),
-            ]
-        )
+    rows = _reminder_action_rows(page_reminders, viewer_telegram_id, simple=simple)
 
     nav: list[InlineKeyboardButton] = []
     if page > 0:

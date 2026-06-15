@@ -112,8 +112,9 @@ async def test_cancel_draft(patched_db, monkeypatch):
     user_id = 9004
     draft_id = store_draft(user_id, once_parsed())
     callback = make_callback(f"cancel:{draft_id}", user_id)
+    bot = AsyncMock()
 
-    await cancel_draft(callback)
+    await cancel_draft(callback, bot)
 
     assert get_draft(draft_id, user_id) is None
     callback.message.edit_text.assert_awaited_with("Отменено.")

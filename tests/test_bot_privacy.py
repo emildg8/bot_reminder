@@ -9,7 +9,7 @@ from bot.services.bot_privacy import (
 def test_privacy_warning_when_enabled():
     text = format_group_privacy_admin_warning(can_read_all_group_messages=False)
     assert text is not None
-    assert "Group Privacy" in text
+    assert "Конфиденциальность" in text
     assert "Turn off" in text
 
 
@@ -29,8 +29,8 @@ def test_manual_at_warning():
 
 def test_privacy_user_hint_when_enabled():
     text = format_group_privacy_user_hint(can_read_all_group_messages=False)
-    assert "Group Privacy" in text
-    assert "Turn off" in text
+    assert "Конфиденциальность" in text
+    assert "Настройки группы" in text
 
 
 def test_privacy_user_hint_empty_when_disabled():

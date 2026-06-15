@@ -22,12 +22,13 @@ from bot.services.snooze_picker import clear_picker, get_picker, set_picker
 from tests.callback_helpers import make_callback, patch_scheduler
 
 
-async def _seed_reminder(session, user_id: int, text: str = "отложить"):
+async def _seed_reminder(session, user_id: int, text: str = "отложить", *, chat_id: int | None = None):
     user = await get_or_create_user(session, user_id, "Europe/Moscow")
+    target_chat = chat_id if chat_id is not None else user_id
     return await create_reminder(
         session,
         user_id=user.id,
-        chat_id=user_id,
+        chat_id=target_chat,
         created_by_telegram_id=user_id,
         timezone="Europe/Moscow",
         text=text,
@@ -102,6 +103,27 @@ async def test_snooze_apply_reschedules(patched_db, monkeypatch):
     assert len(scheduled) == 1
     body = callback.message.edit_text.await_args[0][0]
     assert "Отложено" in body
+    clear_picker(user_id)
+
+
+@pytest.mark.asyncio
+async def test_snooze_collective_no_group_message(patched_db, monkeypatch):
+    scheduled = patch_scheduler(monkeypatch)
+    user_id = 9025
+    group_id = -1009025
+    reminder = await _seed_reminder(patched_db, user_id, chat_id=group_id)
+    set_picker(user_id, reminder.id, 15)
+    callback = make_callback(f"sza:{reminder.id}", user_id)
+    bot = AsyncMock()
+
+    await snooze_apply(callback, bot)
+
+    assert len(scheduled) == 1
+    for call in bot.send_message.await_args_list:
+        if call.args:
+            assert call.args[0] != group_id
+        elif "chat_id" in call.kwargs:
+            assert call.kwargs["chat_id"] != group_id
     clear_picker(user_id)
 
 

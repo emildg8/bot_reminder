@@ -26,6 +26,7 @@ class DraftEntry:
     collective_chat_id: int | None = None
     collective_chat_kind: ChatKind | None = None
     delivery_chat_id: int | None = None
+    group_hint_message_id: int | None = None
 
     @property
     def parsed(self) -> ParsedReminder:
@@ -50,6 +51,7 @@ def store_draft(
     collective_chat_id: int | None = None,
     collective_chat_kind: ChatKind | None = None,
     delivery_chat_id: int | None = None,
+    group_hint_message_id: int | None = None,
 ) -> str:
     items = parsed_items if parsed_items is not None else ([parsed] if parsed else [])
     if not items:
@@ -69,8 +71,16 @@ def store_draft(
         collective_chat_id=collective_chat_id,
         collective_chat_kind=collective_chat_kind,
         delivery_chat_id=delivery_chat_id,
+        group_hint_message_id=group_hint_message_id,
     )
     return draft_id
+
+
+def set_draft_group_hint(draft_id: str, user_id: int, message_id: int) -> None:
+    entry = _draft_entries.get(draft_id)
+    if entry is None or entry.user_id != user_id:
+        return
+    entry.group_hint_message_id = message_id
 
 
 def get_draft(draft_id: str, user_id: int) -> DraftEntry | None:

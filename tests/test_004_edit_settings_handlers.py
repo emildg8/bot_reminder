@@ -98,7 +98,7 @@ async def test_menu_settings_shows_snooze_options(patched_db):
     await menu_settings(callback)
 
     body = callback.message.answer.await_args[0][0]
-    assert "Отложить" in body
+    assert "отложения" in body.lower()
     assert callback.message.answer.await_args.kwargs.get("reply_markup") is not None
 
 

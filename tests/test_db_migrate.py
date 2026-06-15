@@ -36,4 +36,35 @@ async def test_upgrade_database_fresh_sqlite(tmp_path, monkeypatch):
     assert inspector.has_table("users")
     assert inspector.has_table("reminders")
     assert inspector.has_table("alembic_version")
+    cols = {c["name"] for c in inspector.get_columns("reminders")}
+    assert "mention_username" in cols
+    assert "mention_source" in cols
+    engine.dispose()
+
+
+def test_upgrade_database_legacy_missing_mention_columns(tmp_path, monkeypatch):
+    db_path = tmp_path / "legacy.db"
+    url = f"sqlite+aiosqlite:///{db_path}"
+    monkeypatch.setattr("bot.db.migrate.settings.database_url", url)
+    monkeypatch.setattr("bot.config.settings.database_url", url)
+
+    upgrade_database()
+
+    sync_url = f"sqlite:///{db_path}"
+    engine = create_engine(sync_url)
+    with engine.begin() as conn:
+        from sqlalchemy import text
+
+        conn.execute(text("DROP TABLE alembic_version"))
+        conn.execute(text("ALTER TABLE reminders DROP COLUMN mention_username"))
+        conn.execute(text("ALTER TABLE reminders DROP COLUMN mention_source"))
+    engine.dispose()
+
+    upgrade_database()
+
+    engine = create_engine(sync_url)
+    cols = {c["name"] for c in inspect(engine).get_columns("reminders")}
+    assert "mention_username" in cols
+    assert "mention_source" in cols
+    assert inspect(engine).has_table("alembic_version")
     engine.dispose()

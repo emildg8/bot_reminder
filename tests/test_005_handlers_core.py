@@ -92,7 +92,7 @@ async def test_cmd_ping_group_shows_privacy(patched_db):
     await cmd_ping(message, bot)
 
     body = message.answer.await_args[0][0]
-    assert "Group Privacy" in body
+    assert "Конфиденциальность" in body
     assert "выкл" in body
 
 

@@ -166,21 +166,16 @@ WELCOME_BACK = (
 )
 
 def format_group_welcome(bot_username: str | None = None, *, privacy_hint: str = "") -> str:
-    at = f"@{bot_username}" if bot_username else "@бот"
     uname = bot_username or "бот"
+    at = f"@{uname}"
     return (
-        f"👋 <b>{BOT_NAME}</b> теперь в этой группе!\n\n"
-        f"✅ <b>Надёжно</b> — <code>/remind@{uname} через 30 минут созвон</code>\n"
-        f"• <code>/remind@{uname} @user завтра в 14:00 задача</code>\n"
-        f"• ответ на сообщение + <code>/remind@{uname} …</code>\n\n"
-        f"Или {at} <b>из списка</b> + участник + фраза "
-        f"(<code>{at}@user …</code>, <code>{at} + @user …</code>, "
-        f"<code>{at} Имя через час …</code> — тап по имени в @).\n"
-        "Несколько @user — бот сам выберет ближайшего к времени и покажет в confirm.\n"
-        "В группе ответит <b>reply</b> — «👌 … подтверди в личке».\n\n"
-        "⚠️ Имя с клавиатуры без выбора из @ — бот не узнает участника."
+        f"👋 <b>{BOT_NAME}</b> в группе!\n\n"
+        f"1) Напиши боту в личке <code>/start</code> (кнопка ниже)\n"
+        f"2) Здесь: <code>/remind@{uname} через 30 мин …</code>\n"
+        f"   или {at} + @участник + фраза\n\n"
+        "Подтверждение — в личке. Срабатывание — здесь."
         f"{privacy_hint}\n\n"
-        "📋 /list · ❓ /help · 🕐 /timezone · 📊 /status"
+        "📋 /list · ❓ /help · 📡 /status"
     )
 
 
@@ -213,6 +208,19 @@ GROUP_WELCOME = format_group_welcome()
 GROUP_EXAMPLES_INTRO = "💡 <b>Примеры</b> — нажми, бот попросит подтвердить в личке:"
 
 
+def format_group_status_cheat_sheet(bot_username: str | None = None) -> str:
+    uname = bot_username or "бот"
+    at = f"@{uname}"
+    return (
+        f"\n\n<b>Шпаргалка</b>\n"
+        f"• <code>/remind@{uname} через 30 мин …</code>\n"
+        f"• {at} + @user + фраза · ответ + /remind\n"
+        f"• Подтверждение — в личке · срабатывание — здесь\n"
+        f"• <code>/edit</code> · <code>/delete N yes</code>\n"
+        f"• ⏰ Отложить / ✅ Готово — в личке после напоминания"
+    )
+
+
 def format_group_commands_hint(bot_username: str | None = None) -> str:
     uname = bot_username or "бот"
     at = f"@{uname}"
@@ -223,8 +231,9 @@ def format_group_commands_hint(bot_username: str | None = None) -> str:
         f"• ответ на сообщение + <code>/remind@{uname} …</code>\n"
         f"• {at} <b>из списка</b> + @user или <b>имя</b> (тап в @) + фраза "
         f"(<code>{at}@user</code>, <code>{at} + @user</code>, <code>{at} Имя …</code>)\n"
-        "Несколько @user — выбор ближайшего к времени; в группе — превью до confirm.\n\n"
-        "📋 /list · ❓ /help · 🕐 /timezone · 📊 /status"
+        "Несколько @user — выбор ближайшего к времени; в группе — превью до confirm.\n"
+        "⏰ Отложить и ✅ Готово — кнопки в личке с ботом после срабатывания.\n\n"
+        "📋 /list · ❓ /help · 🕐 /timezone · 📡 /status"
     )
 
 
@@ -423,13 +432,12 @@ def format_parse_fail(
 CONFIRM_CREATE_HEADER = "📌 <b>Проверь напоминание</b>"
 CONFIRM_EDIT_HEADER = "✏️ <b>Изменить напоминание</b>"
 
-ONBOARDING_READY = (
-    "✨ <b>Готово!</b> Попробуй создать первое напоминание:\n\n"
-    "• <code>через час созвон</code>\n"
-    "• <code>завтра в 14:00 обед</code>\n"
-    "• <code>каждый день в 9:00 зарядка</code>\n\n"
-    "🎤 Или скажи голосом: «завтра в два часа дня созвон»\n"
-    "Или нажми ➕ <b>Создать</b> в меню внизу."
+CREATE_WIZARD_PROMPT = (
+    "📝 <b>Что напомнить?</b>\n\nНапиши текст задачи.\nОтмена: /cancel"
+)
+
+COLLECTIVE_SNOOZE_SUFFIX = (
+    "\n\n<i>⏰ Отложить · ✅ Готово — кнопки в личке после срабатывания</i>"
 )
 
 EDIT_HINT = (
@@ -467,6 +475,8 @@ CHANNEL_CREATED_SUFFIX = ""
 
 
 def collective_created_suffix(chat_kind: ChatKind) -> str:
+    if chat_kind in (ChatKind.GROUP, ChatKind.SUPERGROUP, ChatKind.CHANNEL):
+        return COLLECTIVE_SNOOZE_SUFFIX
     return ""
 
 
@@ -486,8 +496,8 @@ def format_collective_check_dm(
     preview: str | None = None,
 ) -> str:
     if preview:
-        return f"👌 {preview}\nПодтвердите в личке с ботом"
-    return "👌 Подтвердите в личке с ботом"
+        return f"👌 {preview}\nПодтверди в личке с ботом"
+    return "👌 Подтверди в личке с ботом"
 
 
 def format_assignee_preview_plain(
@@ -507,6 +517,12 @@ def format_assignee_preview_plain(
     if not resolved:
         label = f"{label}?"
     return f"{icon} {label}"
+
+
+def format_collective_voice_assignee_hint() -> str:
+    return (
+        "👤 <i>Участнику: скажи «@ivan через час …» или ответь на его сообщение + фраза</i>"
+    )
 
 
 def format_collective_dm_failed_fallback(bot_username: str | None) -> str:
@@ -567,49 +583,51 @@ def format_group_tz_onboarding() -> str:
 HELP_TEXT_PRIVATE = f"""\
 <b>{BOT_NAME}</b> · v{__version__}
 
-Создавай напоминания <b>текстом</b>, <b>голосом</b> или <b>кружочком</b>.
+<b>Сначала</b>
+1. Напиши фразу: <code>через 30 минут таблетки</code>
+2. Подтверди кнопкой ✅
+3. Список — /list
 
-<b>Голосом</b> — одной фразой: когда + что
-• «завтра в два часа дня созвон»
-• «через час выпить таблетки»
+Текстом, голосом или кружочком.
+
+<b>Подробнее</b>
+Голосом — одной фразой: «завтра в два часа дня созвон»
 
 <b>Примеры</b>
-• через 30 минут выпить таблетки
 • завтра в 14:00 созвон
 • каждый день в 9:00 зарядка
 • по будням в 09:00 стендап
 
 <b>Изменить / удалить</b>
 • кнопки ✏️ 🗑 в /list
-• <code>/edit N завтра в 10:00 новый текст</code>
+• <code>/edit N</code> или <code>/edit</code> — последнее
 • <code>/delete N</code>
 
 <b>Команды</b>
-/start · /list · /history · /journal · /stats · /about
-/search · /edit · /settings · /timezone · /export · /help"""
+/start · /list · /journal · /stats · /settings · /timezone · /help
+/export · /search — для продвинутых"""
 
 HELP_TEXT_GROUP = f"""\
 <b>{BOT_NAME}</b> в группе · v{__version__}
 
-<b>Создать</b> — надёжно:
-<code>/remind@бот через 1 час созвон</code>
-<code>/remind@бот @user завтра в 14:00 задача</code>
+<b>Сначала</b>
+1. <code>/start</code> боту в личке
+2. <code>/remind@бот через 1 час созвон</code>
+3. Подтверди в личке
 
-👤 <b>На участника</b> — три способа:
-1. <code>/remind@бот @ivan через 1 час созвон</code> (@ivan из списка)
-2. @бот из списка + @user + фраза
-3. <b>Ответ</b> на сообщение человека + <code>/remind@бот завтра задача</code>
+<b>Подробнее</b>
+<code>/remind@бот @user завтра в 14:00 задача</code>
+@бот из списка + @user + фраза
+Ответ на сообщение + <code>/remind@бот …</code>
 
 ⚠️ @ с клавиатуры бот может не увидеть — выбирай из списка Telegram.
 
-💬 <b>Группа обсуждений канала</b> — /remind публикует в канал, confirm в личке.
-
 <b>Управление своими</b>
-• <code>/edit 24</code> — изменить
-• <code>/delete 24</code> или <code>/delete 24 yes</code> — удалить своё
+• <code>/edit</code> или <code>/edit 24</code>
+• <code>/delete 24 yes</code>
 
 <b>Команды</b>
-/list · /edit · /delete · /pause · /resume · /timezone · /status · /help
+/list · /edit · /delete · /pause · /timezone · /status · /help
 
 Срабатывание — в группу. Кнопки ✏️🗑 — в личке."""
 
@@ -685,7 +703,11 @@ def format_discussion_channel_hint(bot_username: str | None = None) -> str:
     )
 
 def format_collective_dm_fired(reminder_id: int, text: str) -> str:
-    return f"⏰ #{reminder_id} · {text}"
+    short = text if len(text) <= 50 else text[:47] + "…"
+    return (
+        f"⏰ <b>{short}</b>\n"
+        f"<i>Отложить · Готово — кнопки ниже</i>"
+    )
 
 
 def format_dm_failed_in_group(
@@ -734,8 +756,8 @@ def format_mention_assignee_line(
     if mention_username and not resolved:
         label = _assignee_display_name(mention_username)
         return (
-            f"⚠️ {label} не в этом чате или не найден — "
-            "выбери участника из списка (@), а не просто имя.\n\n"
+            f"⚠️ {label} — тег в группе может не сработать. "
+            "Выбери участника из списка (@), не набирай @username вручную.\n\n"
         )
 
     who = _assignee_display_name(mention_username, mention_user_id=mention_user_id)
@@ -751,9 +773,10 @@ def format_mention_assignee_line(
     return body + "\n"
 
 
-def format_confirm_card(summary: str, *, is_edit: bool = False) -> str:
+def format_confirm_card(summary: str, *, is_edit: bool = False, compact: bool = False) -> str:
     header = CONFIRM_EDIT_HEADER if is_edit else CONFIRM_CREATE_HEADER
-    return f"{header}\n\n{summary}\n\nПодтверди действие:"
+    action = "Подтверди:" if compact else "Подтверди действие:"
+    return f"{header}\n\n{summary}\n\n{action}"
 
 
 def format_created(
@@ -840,6 +863,7 @@ def format_status(
     admin_mode_line: str | None = None,
     tips_line: str | None = None,
     author_line: str | None = None,
+    group_cheat_sheet: str | None = None,
 ) -> str:
     tz_label = format_timezone_label(tz)
     state = "⏸ на паузе" if paused else "▶️ активны"
@@ -847,7 +871,7 @@ def format_status(
     if chat_kind == ChatKind.PRIVATE:
         extra = "\n\n📔 Дневник: /journal · 📜 История: /history"
     lines = [
-        f"📊 <b>Статус</b> · v{version}\n",
+        f"📡 <b>Статус</b> · v{version}\n",
         f"📋 Активных: <b>{count}</b>",
         f"⚡️ Состояние: {state}",
         f"🕐 Часовой пояс ({tz_scope}): <b>{tz_label}</b>",
@@ -866,7 +890,10 @@ def format_status(
         lines.append(tips_line)
     if author_line:
         lines.append(author_line)
-    return "\n".join(lines) + extra
+    body = "\n".join(lines) + extra
+    if group_cheat_sheet:
+        body += group_cheat_sheet
+    return body
 
 
 def format_admin_mode_ack(*, admin_tools: bool) -> str:

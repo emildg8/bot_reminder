@@ -23,6 +23,7 @@ LIST_PAGE_SIZE = 8
 COLLECTIVE_LIST_HINT = (
     "\n\n<i>✏️ /edit N · 🗑 /delete N (или /delete N yes)\n"
     "👤 — напоминание с тегом участника\n"
+    "⏰ Отложить / ✅ Готово — кнопки в личке с ботом\n"
     "⏸ /pause · 🕐 /timezone (админы)\n"
     "Кнопки ✏️🗑 — только <b>свои</b> напоминания.</i>"
 )
@@ -139,7 +140,10 @@ async def build_list_message(
         return body, list_tabs_keyboard(active=True, page=page)
 
     page_items, page, total_pages = _paginate(reminders, page)
-    lines = [format_reminder_list_line(r, r.timezone) for r in page_items]
+    simple_list = not collective_ui
+    lines = [
+        format_reminder_list_line(r, r.timezone, simple=simple_list) for r in page_items
+    ]
 
     header = f"📋 <b>Активные</b> · {len(reminders)}"
     if chat_id != ui_chat_id:
@@ -153,13 +157,17 @@ async def build_list_message(
     tabs = list_tabs_keyboard(active=True, page=page)
 
     if collective_ui:
-        manage_kb = list_page_keyboard(page_items, viewer_id, page, total_pages)
+        manage_kb = list_page_keyboard(
+            page_items, viewer_id, page, total_pages, simple=False
+        )
         nav_kb = _collective_nav_keyboard(page, total_pages)
         merged = _merge_keyboards(manage_kb, nav_kb)
         merged = _merge_keyboards(merged, tabs)
         return body + COLLECTIVE_LIST_HINT, merged
 
-    keyboard = list_page_keyboard(page_items, viewer_id, page, total_pages)
+    keyboard = list_page_keyboard(
+        page_items, viewer_id, page, total_pages, simple=True
+    )
     return body + PRIVATE_LIST_HINT, _merge_keyboards(keyboard, tabs)
 
 

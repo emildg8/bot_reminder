@@ -28,11 +28,11 @@ def format_reminder_message(
     target_id = mention_user_id
     target_label = mention_username
 
-    if target_id is None and is_group_chat(chat_id):
-        target_id = creator_user_id
-        target_label = creator_username
-
     if target_id is not None:
         prefix = f"{_assignee_display_name(target_label, mention_user_id=target_id)}, "
+    elif mention_username and is_group_chat(chat_id):
+        prefix = f"@{mention_username.lstrip('@')}, "
+    elif is_group_chat(chat_id):
+        prefix = f"{_assignee_display_name(creator_username, mention_user_id=creator_user_id)}, "
 
     return f"⏰ {prefix}<b>{escape(text)}</b>"

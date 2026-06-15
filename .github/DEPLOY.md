@@ -1,9 +1,12 @@
 # Деплой bot_reminder
 
-Автоматический pipeline: **push `main` → CI (lint + test) → restart Wispbyte → `start.sh`**.
+**Рекомендуется:** локальный запуск или Docker — см. [README.md](../README.md#-за-3-шага--запуск).
+
+Ниже — CI и **legacy**-деплой на Wispbyte (если хостите там).
+
+Автоматический pipeline: **push `main` → CI (lint + test)** → опционально restart Wispbyte → `start.sh`.
 
 ---
-
 ## 1. Быстрая настройка (один раз)
 
 ```powershell
@@ -40,7 +43,7 @@ gh secret list -R emildg8/bot_reminder
 
 ---
 
-## 2. Wispbyte
+## 2. Wispbyte (legacy)
 
 ### Startup Command
 
@@ -67,6 +70,7 @@ bash start.sh
 BOT_TOKEN=...
 GROQ_API_KEY=...          # рекомендуется
 DEFAULT_TIMEZONE=Europe/Moscow
+PROXY_MODE=direct         # обязательно на Wispbyte/Docker (без Clash)
 ```
 
 ---
@@ -76,7 +80,7 @@ DEFAULT_TIMEZONE=Europe/Moscow
 Если Wisp-secrets не заданы:
 
 - CI шлёт уведомление в Telegram (если есть `BOT_TOKEN` + `ADMIN_TELEGRAM_IDS`)
-- Бот сам проверяет GitHub **каждую 1 мин** (`AUTO_UPDATE_ENABLED=true`)
+- Бот сам проверяет GitHub **каждые 30 мин** (`AUTO_UPDATE_ENABLED=true`, по умолчанию)
 - Или вручную: **Restart** в панели → `start.sh` → `git pull`
 
 ---

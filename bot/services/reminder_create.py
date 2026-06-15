@@ -27,6 +27,8 @@ async def create_and_schedule_items(
     timezone: str,
     parsed_items: list[ParsedReminder],
     mention_telegram_id: int | None = None,
+    mention_username: str | None = None,
+    mention_source: str | None = None,
 ) -> list[CreatedItem]:
     created: list[CreatedItem] = []
     for parsed in parsed_items:
@@ -44,6 +46,8 @@ async def create_and_schedule_items(
             daily_time=parsed.daily_time,
             weekdays_mask=weekdays_to_mask(parsed.weekdays) if parsed.weekdays else None,
             mention_telegram_id=mention_telegram_id,
+            mention_username=mention_username,
+            mention_source=mention_source,
         )
         await log_reminder_event(
             session,

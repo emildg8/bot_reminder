@@ -14,7 +14,7 @@ router = Router()
 def _settings_text(presets: list[int], step: int) -> str:
     preset_line = ", ".join(format_snooze_minutes(p) for p in presets)
     return (
-        "⚙️ <b>Настройки «Отложить»</b>\n\n"
+        "⚙️ <b>Настройки отложения</b>\n\n"
         f"Быстрые варианты: <b>{preset_line}</b>\n"
         f"Шаг кнопок − / +: <b>{step} мин</b>\n\n"
         "Выбери профиль или нажми «Шаг ±» для смены шага:"

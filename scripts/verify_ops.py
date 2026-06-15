@@ -72,12 +72,34 @@ def _read_version(path: Path) -> str:
     return match.group(1)
 
 
+def _check_deploy_env_docs() -> list[str]:
+    errors: list[str] = []
+    deploy_example = ROOT / ".env.deploy.local.example"
+    if deploy_example.is_file():
+        text = deploy_example.read_text(encoding="utf-8")
+        if "PROXY_MODE=direct" not in text:
+            errors.append(".env.deploy.local.example should set PROXY_MODE=direct for Wispbyte")
+    env_example = ROOT / ".env.example"
+    if env_example.is_file():
+        text = env_example.read_text(encoding="utf-8")
+        if "PROXY_MODE" not in text:
+            errors.append(".env.example should document PROXY_MODE")
+        if "AUTO_UPDATE_INTERVAL_MINUTES=30" not in text:
+            errors.append(".env.example should default AUTO_UPDATE_INTERVAL_MINUTES=30")
+    migration = ROOT / "alembic/versions/20260615_0007_reminder_mention_username.py"
+    if not migration.is_file():
+        errors.append("missing migration 20260615_0007 (mention_username)")
+    return errors
+
+
 def main() -> int:
     errors: list[str] = []
 
     for rel in REQUIRED:
         if not (ROOT / rel).is_file():
             errors.append(f"missing file: {rel}")
+
+    errors.extend(_check_deploy_env_docs())
 
     if not (ROOT / "start.sh").read_text(encoding="utf-8").strip().startswith("#!/"):
         errors.append("start.sh should be a bash script")

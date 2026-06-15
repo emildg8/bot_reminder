@@ -51,7 +51,7 @@ async def test_gmenu_legacy_dismisses_other(patched_db):
 async def test_cmd_remind_group_stores_draft(patched_db, monkeypatch):
     patch_scheduler(monkeypatch)
     patch_create_flow(monkeypatch)
-    collective_mock = AsyncMock(return_value=(True, True))
+    collective_mock = AsyncMock(return_value=(True, True, 999))
     monkeypatch.setattr("bot.services.create_confirm.send_collective_confirm", collective_mock)
     user_id = 9502
     message = _group_message(user_id, "/remind@bot через 30 минут созвон")
@@ -78,7 +78,7 @@ async def test_handle_text_group_at_bot_plus_user(patched_db, monkeypatch):
         "bot.services.create_confirm.format_batch_parsed_summary_html",
         lambda *a, **k: "summary",
     )
-    monkeypatch.setattr("bot.services.create_confirm.send_collective_confirm", AsyncMock(return_value=(True, True)))
+    monkeypatch.setattr("bot.services.create_confirm.send_collective_confirm", AsyncMock(return_value=(True, True, 999)))
     monkeypatch.setattr("bot.handlers.create.resolve_mention_user_id", AsyncMock(return_value=4242))
     monkeypatch.setattr("bot.handlers.create.offer_ambiguous_time_choice", AsyncMock(return_value=False))
     monkeypatch.setattr("bot.services.create_confirm.bot_can_post_reminders", AsyncMock(return_value=True))
@@ -115,7 +115,7 @@ async def test_handle_text_group_bot_display_name_entity(patched_db, monkeypatch
         "bot.services.create_confirm.format_batch_parsed_summary_html",
         lambda *a, **k: "summary",
     )
-    collective_mock = AsyncMock(return_value=(True, True))
+    collective_mock = AsyncMock(return_value=(True, True, 999))
     monkeypatch.setattr("bot.services.create_confirm.send_collective_confirm", collective_mock)
     monkeypatch.setattr("bot.handlers.create.resolve_mention_user_id", AsyncMock(return_value=42))
     monkeypatch.setattr("bot.handlers.create.offer_ambiguous_time_choice", AsyncMock(return_value=False))
@@ -149,7 +149,7 @@ async def test_handle_text_group_bot_display_name_entity(patched_db, monkeypatch
 async def test_handle_edited_text_group_at_bot(patched_db, monkeypatch):
     patch_scheduler(monkeypatch)
     patch_create_flow(monkeypatch)
-    collective_mock = AsyncMock(return_value=(True, True))
+    collective_mock = AsyncMock(return_value=(True, True, 999))
     monkeypatch.setattr("bot.services.create_confirm.send_collective_confirm", collective_mock)
     monkeypatch.setattr("bot.handlers.create.parse_all_reminders", AsyncMock(return_value=[MagicMock()]))
     monkeypatch.setattr(
@@ -185,7 +185,7 @@ async def test_cmd_remind_group_resolves_user_mention(patched_db, monkeypatch):
         "bot.services.create_confirm.format_batch_parsed_summary_html",
         lambda *a, **k: "summary",
     )
-    monkeypatch.setattr("bot.services.create_confirm.send_collective_confirm", AsyncMock(return_value=(True, True)))
+    monkeypatch.setattr("bot.services.create_confirm.send_collective_confirm", AsyncMock(return_value=(True, True, 999)))
     resolve = AsyncMock(return_value=4242)
     monkeypatch.setattr("bot.handlers.create.resolve_mention_user_id", resolve)
     monkeypatch.setattr("bot.handlers.create.offer_ambiguous_time_choice", AsyncMock(return_value=False))
@@ -260,7 +260,7 @@ async def test_cmd_remind_reply_assigns_target(patched_db, monkeypatch):
         "bot.services.create_confirm.format_batch_parsed_summary_html",
         lambda *a, **k: "summary",
     )
-    monkeypatch.setattr("bot.services.create_confirm.send_collective_confirm", AsyncMock(return_value=(True, True)))
+    monkeypatch.setattr("bot.services.create_confirm.send_collective_confirm", AsyncMock(return_value=(True, True, 999)))
     monkeypatch.setattr("bot.handlers.create.resolve_mention_user_id", AsyncMock(return_value=7777))
     monkeypatch.setattr("bot.handlers.create.offer_ambiguous_time_choice", AsyncMock(return_value=False))
     monkeypatch.setattr("bot.services.create_confirm.bot_can_post_reminders", AsyncMock(return_value=True))

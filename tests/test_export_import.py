@@ -12,11 +12,15 @@ def test_parse_import_with_mention():
         "daily_time": "09:00",
         "timezone": "Europe/Moscow",
         "mention_telegram_id": 12345,
+        "mention_username": "ivan",
+        "mention_source": "text",
         "is_active": True,
     }
     result = parse_import_item(item, "Europe/Moscow")
     assert result.parsed.text == "задача"
     assert result.mention_telegram_id == 12345
+    assert result.mention_username == "ivan"
+    assert result.mention_source == "text"
     assert result.parsed.daily_time == time(9, 0)
 
 
