@@ -15,11 +15,11 @@
 
 | Главное меню | Подтверждение | Список |
 |:---:|:---:|:---:|
-| ![Старт](docs/screenshots/01-start-menu.png) | ![Confirm](docs/screenshots/02-confirm.png) | ![Список](docs/screenshots/03-list.png) |
+| ![Старт](docs/screenshots/01-start-menu.png?v=2) | ![Подтверждение](docs/screenshots/02-confirm.png?v=2) | ![Список](docs/screenshots/03-list.png?v=2) |
 
 | Статус в группе | Отложить в личке |
 |:---:|:---:|
-| ![Группа](docs/screenshots/04-group-status.png) | ![Snooze](docs/screenshots/05-snooze-dm.png) |
+| ![Группа](docs/screenshots/04-group-status.png?v=2) | ![Snooze](docs/screenshots/05-snooze-dm.png?v=2) |
 
 ---
 
