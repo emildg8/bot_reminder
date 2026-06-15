@@ -13,13 +13,17 @@
 
 ## 📸 Как это выглядит
 
-| Главное меню | Подтверждение | Список |
-|:---:|:---:|:---:|
-| ![Старт](docs/screenshots/01-start-menu.png?v=2) | ![Подтверждение](docs/screenshots/02-confirm.png?v=2) | ![Список](docs/screenshots/03-list.png?v=2) |
-
-| Статус в группе | Отложить в личке |
+| Главное меню | Подтверждение |
 |:---:|:---:|
-| ![Группа](docs/screenshots/04-group-status.png?v=2) | ![Snooze](docs/screenshots/05-snooze-dm.png?v=2) |
+| ![Главное меню](docs/screenshots/01-start-menu.png?v=3) | ![Подтверждение](docs/screenshots/02-confirm.png?v=3) |
+
+| Список | Статус в группе |
+|:---:|:---:|
+| ![Список](docs/screenshots/03-list.png?v=3) | ![Статус в группе](docs/screenshots/04-group-status.png?v=3) |
+
+| Отложить в личке |
+|:---:|
+| ![Отложить в личке](docs/screenshots/05-snooze-dm.png?v=3) |
 
 ---
 
@@ -124,7 +128,7 @@ docker compose logs -f bot
 
 1. **Group Privacy** в BotFather → **Turn off**, если нужен `@бот` в тексте (иначе только `/remind@бот`).
 2. **На участника:** `@user` из списка или **ответ** на сообщение — [гайд](docs/guides/group-assignee.md).
-3. Кнопки **✅ Готово** / **⏰ Отложить** после срабатывания — в **личке** с ботом.
+3. Кнопки **✅ Выполнено** / **⏰ Отложить** после срабатывания — в **личке** с ботом.
 
 Подробнее: [docs/guides/groups-and-channels.md](docs/guides/groups-and-channels.md)
 

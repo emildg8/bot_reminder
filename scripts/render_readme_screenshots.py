@@ -11,6 +11,10 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "docs" / "screenshots"
 
+SCALE = 2
+BASE_W, BASE_H = 390, 720
+W, H = BASE_W * SCALE, BASE_H * SCALE
+
 BG = "#0E1621"
 BOT_BUBBLE = "#182533"
 USER_BUBBLE = "#2B5278"
@@ -20,7 +24,6 @@ KEYBOARD_BG = "#17212B"
 KEY_BTN = "#2B5278"
 INLINE_BTN = "#2B5278"
 ACCENT = "#6AB2F2"
-W, H = 390, 720
 
 _FONT_TEXT = [
     "C:/Windows/Fonts/segoeui.ttf",
@@ -43,6 +46,10 @@ _EMOJI_CLUSTER = re.compile(
 )
 
 
+def _s(n: int) -> int:
+    return n * SCALE
+
+
 def _pick_font(candidates: list[str], size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
     for path in candidates:
         if Path(path).exists():
@@ -51,11 +58,11 @@ def _pick_font(candidates: list[str], size: int) -> ImageFont.FreeTypeFont | Ima
 
 
 def _font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
-    return _pick_font(_FONT_TEXT_BOLD if bold else _FONT_TEXT, size)
+    return _pick_font(_FONT_TEXT_BOLD if bold else _FONT_TEXT, _s(size))
 
 
 def _font_emoji(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
-    return _pick_font(_FONT_EMOJI, max(size + 2, 14))
+    return _pick_font(_FONT_EMOJI, max(_s(size) + _s(2), _s(14)))
 
 
 def _split_runs(text: str) -> list[tuple[str, bool]]:
@@ -91,11 +98,12 @@ def _draw_mixed(
     fill: str = TEXT,
 ) -> None:
     cx = x
+    emoji_y = y - _s(1)
     for chunk, is_emoji in _split_runs(text):
         if not chunk:
             continue
         f = font_e if is_emoji else font
-        draw.text((cx, y - 1 if is_emoji else y), chunk, fill=fill, font=f, embedded_color=is_emoji)
+        draw.text((cx, emoji_y if is_emoji else y), chunk, fill=fill, font=f, embedded_color=is_emoji)
         cx += f.getlength(chunk)
 
 
@@ -131,73 +139,87 @@ def _bubble(
 ) -> int:
     font = _font(15)
     font_e = _font_emoji(15)
+    scaled_max_w = _s(max_w)
     lines: list[str] = []
     for para in text.split("\n"):
-        lines.extend(_wrap(para, font, font_e, max_w) if para else [""])
-    pad_x, pad_y = 12, 10
-    line_h = 22
+        lines.extend(_wrap(para, font, font_e, scaled_max_w) if para else [""])
+    pad_x, pad_y = _s(12), _s(10)
+    line_h = _s(22)
     bh = pad_y * 2 + line_h * len(lines)
-    bw = min(max_w + pad_x * 2, W - 40)
+    bw = min(scaled_max_w + pad_x * 2, W - _s(40))
+    margin = _s(16)
     if user:
-        bx = W - bw - 16
+        bx = W - bw - margin
         color = USER_BUBBLE
     else:
-        bx = 16
+        bx = margin
         color = BOT_BUBBLE
-    draw.rounded_rectangle((bx, y, bx + bw, y + bh), radius=14, fill=color)
+    draw.rounded_rectangle((bx, y, bx + bw, y + bh), radius=_s(14), fill=color)
     ty = y + pad_y
     for line in lines:
         _draw_mixed(draw, bx + pad_x, ty, line, font, font_e)
         ty += line_h
-    return y + bh + 10
+    return y + bh + _s(10)
 
 
 def _inline_row(draw: ImageDraw.ImageDraw, y: int, labels: list[str]) -> int:
     font = _font(14)
     font_e = _font_emoji(14)
-    x = 16
+    x = _s(16)
+    gap = _s(8)
+    pad = _s(24)
     for label in labels:
-        tw = _measure(label, font, font_e) + 24
-        draw.rounded_rectangle((x, y, x + tw, y + 36), radius=10, fill=INLINE_BTN)
-        _draw_mixed(draw, x + 12, y + 9, label, font, font_e, fill=ACCENT)
-        x += tw + 8
-    return y + 46
+        tw = _measure(label, font, font_e) + pad
+        draw.rounded_rectangle((x, y, x + tw, y + _s(36)), radius=_s(10), fill=INLINE_BTN)
+        _draw_mixed(draw, x + _s(12), y + _s(9), label, font, font_e, fill=ACCENT)
+        x += tw + gap
+    return y + _s(46)
 
 
 def _keyboard(draw: ImageDraw.ImageDraw, rows: list[list[str]], y_start: int) -> None:
     draw.rectangle((0, y_start, W, H), fill=KEYBOARD_BG)
-    y = y_start + 8
+    y = y_start + _s(8)
     font = _font(14)
     font_e = _font_emoji(14)
+    margin = _s(16)
+    gap = _s(8)
     for row in rows:
-        btn_w = (W - 32 - 8 * (len(row) - 1)) // len(row)
-        x = 16
+        btn_w = (W - margin * 2 - gap * (len(row) - 1)) // len(row)
+        x = margin
         for label in row:
-            draw.rounded_rectangle((x, y, x + btn_w, y + 40), radius=8, fill=KEY_BTN)
+            draw.rounded_rectangle((x, y, x + btn_w, y + _s(40)), radius=_s(8), fill=KEY_BTN)
             tw = _measure(label, font, font_e)
-            _draw_mixed(draw, x + (btn_w - tw) / 2, y + 11, label, font, font_e)
-            x += btn_w + 8
-        y += 48
-    draw.rectangle((16, H - 52, W - 16, H - 12), outline=MUTED, width=1)
-    _draw_mixed(draw, 24, H - 44, "Например: через 3-4 часа созвон…", _font(13), _font_emoji(13), fill=MUTED)
+            _draw_mixed(draw, x + (btn_w - tw) / 2, y + _s(11), label, font, font_e)
+            x += btn_w + gap
+        y += _s(48)
+    draw.rectangle((margin, H - _s(52), W - margin, H - _s(12)), outline=MUTED, width=SCALE)
+    _draw_mixed(
+        draw,
+        _s(24),
+        H - _s(44),
+        "Например: через 3-4 часа созвон…",
+        _font(13),
+        _font_emoji(13),
+        fill=MUTED,
+    )
 
 
 def _save(name: str, draw_fn) -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     img = Image.new("RGB", (W, H), BG)
     draw = ImageDraw.Draw(img)
-    _draw_mixed(draw, 16, 12, "Напоминалка", _font(13), _font_emoji(13), fill=MUTED)
+    _draw_mixed(draw, _s(16), _s(12), "Напоминалка", _font(13), _font_emoji(13), fill=MUTED)
     draw_fn(draw)
     path = OUT / name
-    img.save(path, optimize=True)
-    print(f"Wrote {path}")
+    img.save(path, optimize=True, compress_level=6)
+    print(f"Wrote {path} ({W}x{H})")
 
 
 def shot_start(draw: ImageDraw.ImageDraw) -> None:
-    y = 40
+    y = _s(40)
     y = _bubble(
         draw,
-        16,
+        _s(16),
         y,
         "👋 Напоминалка\n\n"
         "Напиши фразу, отправь голос или кружочек — "
@@ -213,16 +235,16 @@ def shot_start(draw: ImageDraw.ImageDraw) -> None:
             ["📔 Дневник", "📊 Статистика"],
             ["⋯ Ещё"],
         ],
-        520,
+        _s(520),
     )
 
 
 def shot_confirm(draw: ImageDraw.ImageDraw) -> None:
-    y = 40
-    y = _bubble(draw, 16, y, "через 30 минут выпить воды", user=True)
+    y = _s(40)
+    y = _bubble(draw, _s(16), y, "через 30 минут выпить воды", user=True)
     y = _bubble(
         draw,
-        16,
+        _s(16),
         y,
         "📌 Проверь напоминание\n\n"
         "🕐 Сегодня, 17:46\n"
@@ -234,11 +256,11 @@ def shot_confirm(draw: ImageDraw.ImageDraw) -> None:
 
 
 def shot_list(draw: ImageDraw.ImageDraw) -> None:
-    y = 40
-    y = _bubble(draw, 16, y, "/list", user=True)
+    y = _s(40)
+    y = _bubble(draw, _s(16), y, "/list", user=True)
     y = _bubble(
         draw,
-        16,
+        _s(16),
         y,
         "📋 Активные напоминания (2)\n\n"
         "1. 🕐 Завтра, 09:00\n   утренняя зарядка\n\n"
@@ -249,11 +271,11 @@ def shot_list(draw: ImageDraw.ImageDraw) -> None:
 
 
 def shot_group_status(draw: ImageDraw.ImageDraw) -> None:
-    y = 40
-    y = _bubble(draw, 16, y, "/status", user=True)
+    y = _s(40)
+    y = _bubble(draw, _s(16), y, "/status", user=True)
     _bubble(
         draw,
-        16,
+        _s(16),
         y,
         "📡 Статус · 3.47.0\n\n"
         "📋 Активных: 3\n"
@@ -270,10 +292,10 @@ def shot_group_status(draw: ImageDraw.ImageDraw) -> None:
 
 
 def shot_snooze(draw: ImageDraw.ImageDraw) -> None:
-    y = 40
+    y = _s(40)
     y = _bubble(
         draw,
-        16,
+        _s(16),
         y,
         "⏰ Напоминание\n\n"
         "📝 выпить воды\n"
@@ -283,7 +305,7 @@ def shot_snooze(draw: ImageDraw.ImageDraw) -> None:
     y = _inline_row(draw, y, ["✅ Выполнено", "⏰ Отложить"])
     _bubble(
         draw,
-        16,
+        _s(16),
         y,
         "💡 Отложить — в личке: кнопки − / + "
         "или пресеты в ⚙️ Настройках отложения",
