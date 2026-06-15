@@ -28,9 +28,10 @@ async def cmd_ping(message: Message, bot: Bot) -> None:
 
 
 @router.message(Command("health"))
-async def cmd_health(message: Message, bot: Bot) -> None:
-    if not is_bot_admin(message.from_user.id):
-        await message.answer(format_bot_admin_denied(message.from_user.id))
+async def cmd_health(message: Message, bot: Bot, *, actor_id: int | None = None) -> None:
+    uid = actor_id if actor_id is not None else message.from_user.id
+    if not is_bot_admin(uid):
+        await message.answer(format_bot_admin_denied(uid))
         return
 
     snapshot, repair = await run_health_check(bot)

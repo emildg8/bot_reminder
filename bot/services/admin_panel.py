@@ -42,17 +42,13 @@ _FILTER_ALIASES: dict[str, str] = {
     "active": "active",
     "активные": "active",
     "актив": "active",
-    "pro": "pro",
-    "free": "free",
-    "бесплатные": "free",
-    "бесплат": "free",
 }
+
+_UNSUPPORTED_BROADCAST_FILTERS = frozenset({"pro", "free", "бесплатные", "бесплат"})
 
 _FILTER_LABELS: dict[str, str] = {
     "all": "все пользователи",
     "active": "с активными напоминаниями",
-    "pro": "Pro",
-    "free": "Free",
 }
 
 
@@ -113,11 +109,22 @@ def userfind_keyboard(ids: list[int]) -> InlineKeyboardMarkup | None:
 
 BROADCAST_HELP = (
     "Формат:\n"
-    "• <code>/broadcast Текст</code> — превью\n"
-    "• <code>/broadcast активные Текст</code> · <code>pro</code> · <code>free</code>\n"
-    "• <code>/broadcast test Текст</code> — пример себе\n"
-    "• <code>/broadcast да Текст</code> — сразу (до 100)"
+    "• <code>/broadcast текст</code> — превью\n"
+    "• <code>/broadcast активные текст</code> — только с активными напоминаниями\n"
+    "• <code>/broadcast test текст</code> — пример себе\n"
+    f"• <code>/broadcast да текст</code> — сразу (до {BROADCAST_MAX_RECIPIENTS})"
 )
+
+BROADCAST_UNSUPPORTED_FILTER = (
+    "Фильтры <code>pro</code> и <code>free</code> не поддерживаются.\n"
+    "Используй: <b>все</b> (по умолчанию) или <b>активные</b>."
+)
+
+
+def broadcast_filter_label(filt: BroadcastFilter) -> str:
+    if filt in (BroadcastFilter.PRO, BroadcastFilter.FREE):
+        return _FILTER_LABELS["all"]
+    return _FILTER_LABELS.get(filt.value, _FILTER_LABELS["all"])
 
 
 def parse_target_telegram_id(message: Message) -> int | None:
@@ -149,6 +156,8 @@ def parse_broadcast_message(message: Message) -> BroadcastArgs | None:
 
     while idx < len(tokens):
         word = tokens[idx].lower()
+        if word in _UNSUPPORTED_BROADCAST_FILTERS:
+            return BroadcastArgs(action="unsupported_filter", filter=filt, text=rest)
         if word in ("да", "yes", "confirm"):
             action = "send"
             idx += 1
@@ -304,13 +313,13 @@ async def format_quick_stats() -> str:
             tip_count, tip_total = await get_star_tips_summary(session)
             tippers_7 = await get_top_star_tippers(session, days=7, limit=3)
             tippers = await get_top_star_tippers(session, days=30, limit=3)
-        lines.append(f"⭐ Stars: <b>{tip_count}</b> · сумма <b>{tip_total}</b>")
+        lines.append(f"⭐ Звёзды: <b>{tip_count}</b> · сумма <b>{tip_total}</b>")
         if tippers_7:
             top7 = " · ".join(f"<code>{uid}</code>: {total}⭐" for uid, _, total in tippers_7)
-            lines.append(f"🏆 7d: {top7}")
+            lines.append(f"🏆 7 дн.: {top7}")
         if tippers:
             top = " · ".join(f"<code>{uid}</code>: {total}⭐" for uid, _, total in tippers)
-            lines.append(f"🏆 30d: {top}")
+            lines.append(f"🏆 30 дн.: {top}")
     return "\n".join(lines)
 
 
@@ -319,21 +328,20 @@ async def format_admin_panel_intro() -> str:
     return (
         f"🎛 <b>Панель администратора</b> · v{__version__}\n"
         f"{stats}\n\n"
-        "Кнопки ниже или команды:\n"
-        "• <code>/userinfo ID</code> или <b>ответ</b> + /userinfo\n"
-        "• <code>/broadcast текст</code> — превью\n"
-        "• фильтры: <code>активные</code> · <code>pro</code> · <code>free</code>\n"
-        "• <code>/broadcast test текст</code> — пример себе\n"
-        f"• <code>/broadcast да текст</code> — сразу (до {BROADCAST_MAX_RECIPIENTS})\n"
-        "• <code>/userfind 123</code> — поиск ID · <code>/adminlog</code> · <code>/adminstats</code>"
+        "<b>Кнопки ниже</b> — основные действия.\n\n"
+        "Команды (если удобнее текстом):\n"
+        "• <code>/userinfo ID</code> — карточка пользователя (или ответ на сообщение)\n"
+        "• <code>/userfind 123</code> — поиск по ID\n"
+        "• <code>/broadcast текст</code> — рассылка (фильтры: <b>все</b>, <b>активные</b>)\n"
+        "• <code>/adminlog</code> · <code>/adminstats</code> — журнал и статистика"
     )
 
 
 def format_admin_panel_limited() -> str:
     return (
         "🎛 <b>Панель</b> (режим пользователя)\n\n"
-        "Команды ops скрыты. Включи <b>🛠 режим администратора</b> для Health, "
-        "рассылки и userinfo."
+        "Служебные команды скрыты. Включи <b>🛠 режим администратора</b> для "
+        "состояния бота, рассылки и карточек пользователей."
     )
 
 
@@ -357,28 +365,27 @@ def admin_panel_keyboard() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
             [
-                InlineKeyboardButton(text="🏥 Health", callback_data="adminmode:cmd:health"),
-                InlineKeyboardButton(text="📈 Sysinfo", callback_data="adminmode:cmd:sysinfo"),
+                InlineKeyboardButton(text="🏥 Состояние", callback_data="adminmode:cmd:health"),
+                InlineKeyboardButton(text="📈 Система", callback_data="adminmode:cmd:sysinfo"),
             ],
             [
-                InlineKeyboardButton(text="👤 Userinfo", callback_data="admin:hint:userinfo"),
+                InlineKeyboardButton(text="👤 Пользователь", callback_data="admin:hint:userinfo"),
                 InlineKeyboardButton(text="🕐 Недавние", callback_data="admin:run:recent"),
             ],
             [
-                InlineKeyboardButton(text="👥 Admins", callback_data="admin:run:admins"),
-                InlineKeyboardButton(text="⬆️ Update", callback_data="adminmode:cmd:update"),
+                InlineKeyboardButton(text="📢 Рассылка", callback_data="admin:hint:broadcast"),
+                InlineKeyboardButton(text="📊 Статистика", callback_data="admin:run:stats"),
             ],
             [
-                InlineKeyboardButton(text="📢 Broadcast", callback_data="admin:hint:broadcast"),
-                InlineKeyboardButton(text="📊 Stats", callback_data="admin:run:stats"),
+                InlineKeyboardButton(text="📜 Журнал", callback_data="admin:run:log"),
+                InlineKeyboardButton(text="🔍 Поиск", callback_data="admin:hint:find"),
             ],
             [
-                InlineKeyboardButton(text="📜 Лог", callback_data="admin:run:log"),
-                InlineKeyboardButton(text="🔍 Find", callback_data="admin:hint:find"),
+                InlineKeyboardButton(text="👥 Админы", callback_data="admin:run:admins"),
+                InlineKeyboardButton(text="⬆️ Обновить", callback_data="adminmode:cmd:update"),
             ],
             [
-                InlineKeyboardButton(text="🛠 /adminmode", callback_data="admin:run:adminmode"),
-                InlineKeyboardButton(text="👤 User-mode", callback_data="adminmode:user"),
+                InlineKeyboardButton(text="👤 Как пользователь", callback_data="adminmode:user"),
             ],
         ]
     )
@@ -411,22 +418,16 @@ def _filter_button_label(name: str, filt: BroadcastFilter, current: BroadcastFil
 
 
 def broadcast_preview_keyboard(*, current: BroadcastFilter = BroadcastFilter.ALL) -> InlineKeyboardMarkup:
+    if current not in (BroadcastFilter.ALL, BroadcastFilter.ACTIVE):
+        current = BroadcastFilter.ALL
     filter_row = [
         InlineKeyboardButton(
             text=_filter_button_label("Все", BroadcastFilter.ALL, current),
             callback_data="admin:bcast:filter:all",
         ),
         InlineKeyboardButton(
-            text=_filter_button_label("Активн.", BroadcastFilter.ACTIVE, current),
+            text=_filter_button_label("Активные", BroadcastFilter.ACTIVE, current),
             callback_data="admin:bcast:filter:active",
-        ),
-        InlineKeyboardButton(
-            text=_filter_button_label("Pro", BroadcastFilter.PRO, current),
-            callback_data="admin:bcast:filter:pro",
-        ),
-        InlineKeyboardButton(
-            text=_filter_button_label("Free", BroadcastFilter.FREE, current),
-            callback_data="admin:bcast:filter:free",
         ),
     ]
     return InlineKeyboardMarkup(
@@ -486,7 +487,7 @@ async def format_user_info(telegram_id: int) -> str:
         short = escape((ntext or "")[:60]) + ("…" if len(ntext or "") > 60 else "")
         lines.append(f"⏭ Ближайшее: <b>{when}</b> — {short}")
     if tip_count:
-        lines.append(f"⭐ Stars: <b>{tip_count}</b> · сумма <b>{tip_total}</b>")
+        lines.append(f"⭐ Звёзды: <b>{tip_count}</b> · сумма <b>{tip_total}</b>")
     if is_admin_listed(telegram_id):
         mode = "администратор" if user.admin_tools_enabled else "пользователь (тест)"
         lines.append(f"🛠 Админ бота: <b>{mode}</b>")
@@ -520,7 +521,7 @@ async def format_user_reminders(telegram_id: int, limit: int = 5) -> str:
     for text, nrun, chat_id in rows:
         when = nrun.strftime("%d.%m %H:%M") if nrun else "—"
         short = escape((text or "")[:50]) + ("…" if len(text or "") > 50 else "")
-        lines.append(f"• <b>{when}</b> · chat <code>{chat_id}</code>\n  {short}")
+        lines.append(f"• <b>{when}</b> · чат <code>{chat_id}</code>\n  {short}")
     return "\n".join(lines)
 
 
@@ -643,7 +644,7 @@ async def format_admins_list(caller_id: int | None = None) -> str:
     async with async_session() as session:
         for aid in settings.admin_telegram_ids:
             tools = await get_admin_tools_enabled(session, aid)
-            mode = "🛠 admin" if tools else "👤 user-test"
+            mode = "🛠 админ" if tools else "👤 тест (как пользователь)"
             suffix = " ← ты" if caller_id is not None and aid == caller_id else ""
             cache_tools = is_bot_admin(aid)
             lines.append(f"• <code>{aid}</code> — {mode}{suffix}")
@@ -660,7 +661,7 @@ def format_broadcast_preview(
 ) -> str:
     preview = escape(text[:400]) + ("…" if len(text) > 400 else "")
     cap = min(recipient_count, BROADCAST_MAX_RECIPIENTS)
-    label = _FILTER_LABELS.get(filter.value, filter.value)
+    label = broadcast_filter_label(filter)
     return (
         "📢 <b>Превью рассылки</b>\n\n"
         f"{preview}\n\n"

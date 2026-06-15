@@ -27,7 +27,7 @@ ADMIN_EXTRA_COMMANDS = [
     BotCommand(command="adminlog", description="Журнал админ-действий"),
 ]
 
-ADMIN_MODE_COMMAND = BotCommand(command="adminmode", description="Режим: admin / user")
+ADMIN_MODE_COMMAND = BotCommand(command="adminmode", description="Режим: админ / пользователь")
 
 
 def admin_mode_keyboard(*, admin_tools: bool) -> InlineKeyboardMarkup:
@@ -37,8 +37,8 @@ def admin_mode_keyboard(*, admin_tools: bool) -> InlineKeyboardMarkup:
             callback_data="adminmode:user",
         )
         quick = [
-            InlineKeyboardButton(text="🏥 Health", callback_data="adminmode:cmd:health"),
-            InlineKeyboardButton(text="📈 Sysinfo", callback_data="adminmode:cmd:sysinfo"),
+            InlineKeyboardButton(text="🏥 Состояние", callback_data="adminmode:cmd:health"),
+            InlineKeyboardButton(text="📈 Система", callback_data="adminmode:cmd:sysinfo"),
         ]
     else:
         toggle = InlineKeyboardButton(

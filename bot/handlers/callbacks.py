@@ -21,6 +21,7 @@ from bot.keyboards.inline import (
     duplicate_confirm_keyboard,
     reminder_actions_keyboard,
     snooze_picker_keyboard,
+    snoozed_ack_keyboard,
 )
 from bot.keyboards.reply import menu_keyboard_for_chat
 from bot.services.drafts import DraftEntry, discard_draft, get_draft, pop_draft, store_draft
@@ -52,6 +53,7 @@ from bot.texts.messages import (
     format_collective_created_notice,
     format_created,
     format_edit_replaced,
+    format_snoozed_ack,
     format_updated,
 )
 from bot.services.reminder_display import format_parsed_when_label
@@ -579,11 +581,10 @@ async def _apply_snooze(callback: CallbackQuery, bot: Bot, reminder_id: int, min
             await setup_channel_telegram_schedule(bot, session, refreshed)
     when = next_run.strftime("%d.%m.%Y %H:%M")
     await callback.message.edit_text(
-        f"⏰ Отложено на <b>{format_snooze_minutes(minutes)}</b> (до {when})\n"
-        f"📝 {reminder.text}",
-        reply_markup=reminder_actions_keyboard(reminder_id),
+        format_snoozed_ack(when=when, text=reminder.text),
+        reply_markup=snoozed_ack_keyboard(reminder_id),
     )
-    await safe_callback_answer(callback)
+    await safe_callback_answer(callback, "Напоминание перенесено")
 
 
 @router.callback_query(lambda c: c.data and c.data.startswith("done:"))
@@ -611,7 +612,7 @@ async def done_reminder(callback: CallbackQuery, bot: Bot) -> None:
             kind=ReminderEventKind.DONE,
         )
 
-    await callback.message.edit_text("✅ Готово. Напоминание закрыто.")
+    await callback.message.edit_text("✅ Выполнено. Напоминание закрыто.")
     await safe_callback_answer(callback)
     await _maybe_send_tip_nudge(callback.bot, callback.from_user.id, callback.message.chat.id)
 

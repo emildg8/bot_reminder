@@ -1,7 +1,7 @@
 import pytest
 from unittest.mock import AsyncMock, MagicMock
 
-from bot.handlers.admin import btn_admin_mode, cb_adminmode, cmd_adminmode
+from bot.handlers.admin import btn_admin_mode, cb_adminmode, cb_adminmode_run_cmd, cmd_adminmode
 from bot.handlers.health import cmd_health, cmd_ping
 from bot.keyboards.reply import admin_mode_button_text, menu_keyboard_for_user
 from bot.services.admin_access import (
@@ -111,6 +111,30 @@ async def test_adminmode_callback_to_admin(monkeypatch):
 
 
 @pytest.mark.asyncio
+async def test_adminmode_cmd_update_uses_callback_user_not_message_from_user(monkeypatch):
+    """У callback.message.from_user — бот; права проверяем по callback.from_user."""
+    monkeypatch.setattr("bot.services.admin_access.settings.admin_telegram_ids", [55])
+    set_admin_tools_cached(55, True)
+
+    cb = make_callback("adminmode:cmd:update", 55)
+    bot_user = MagicMock()
+    bot_user.id = 999000
+    cb.message.from_user = bot_user
+
+    monkeypatch.setattr(
+        "bot.services.auto_update.force_update",
+        AsyncMock(return_value=(True, "✅ Уже актуально", "abc123")),
+    )
+    monkeypatch.setattr("bot.handlers.admin.schedule_process_restart", lambda: None)
+    monkeypatch.setattr("bot.services.deploy_meta.read_deploy_sha", lambda: "abc123")
+
+    await cb_adminmode_run_cmd(cb, make_bot(bot_id=999000))
+    bodies = [call[0][0] for call in cb.message.answer.await_args_list]
+    assert not any("доступна только администраторам" in b.lower() for b in bodies)
+    assert any("GitHub" in b or "актуаль" in b.lower() for b in bodies)
+
+
+@pytest.mark.asyncio
 async def test_health_denied_in_user_mode(monkeypatch):
     monkeypatch.setattr("bot.services.admin_access.settings.admin_telegram_ids", [53])
     set_admin_tools_cached(53, False)
@@ -126,13 +150,13 @@ async def test_ping_shows_admin_suffix(monkeypatch):
     set_admin_tools_cached(54, True)
     message = make_message(54)
     await cmd_ping(message, make_bot())
-    assert "admin" in message.answer.await_args[0][0]
+    assert "админ" in message.answer.await_args[0][0]
 
 
 def test_help_footer_and_ping_suffix():
     assert "администратора" in format_admin_help_footer(admin_tools=True)
     assert "пользователя" in format_admin_help_footer(admin_tools=False)
-    assert "user-test" in format_ping_admin_suffix(admin_tools=False)
+    assert "тест" in format_ping_admin_suffix(admin_tools=False)
 
 
 def test_help_for_listed_admin(monkeypatch):

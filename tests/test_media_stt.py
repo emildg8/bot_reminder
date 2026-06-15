@@ -12,8 +12,8 @@ def test_describe_stt_backends_with_groq(monkeypatch):
     monkeypatch.setattr(settings, "local_whisper_enabled", False)
     monkeypatch.setattr(settings, "use_yandex_stt", False)
     chain = describe_stt_backends()
-    assert "Groq" in chain
-    assert "Whisper local" not in chain
+    assert "облако" in chain
+    assert "локально" not in chain
 
 
 def test_describe_stt_backends_with_local_whisper(monkeypatch):
@@ -22,7 +22,7 @@ def test_describe_stt_backends_with_local_whisper(monkeypatch):
     monkeypatch.setattr(settings, "groq_api_key", "")
     monkeypatch.setattr(settings, "local_whisper_enabled", True)
     chain = describe_stt_backends()
-    assert "Whisper local" in chain
+    assert "локально" in chain
 
 
 @pytest.mark.asyncio

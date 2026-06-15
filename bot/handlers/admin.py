@@ -23,11 +23,13 @@ from bot.services.admin_mode import (
 from bot.services.admin_audit import format_admin_log, log_admin_action
 from bot.services.admin_panel import (
     BROADCAST_HELP,
+    BROADCAST_UNSUPPORTED_FILTER,
     BroadcastFilter,
     PendingBroadcast,
     admin_limited_keyboard,
     admin_panel_keyboard,
     broadcast_message,
+    broadcast_filter_label,
     broadcast_preview_keyboard,
     build_userinfo_reply,
     count_broadcast_recipients,
@@ -91,7 +93,7 @@ async def _finish_broadcast(
     failed: int,
     total: int,
 ) -> str:
-    label = pending.filter.value
+    label = broadcast_filter_label(pending.filter)
     summary = (
         f"📢 рассылка ({label}): доставлено {delivered}/{total}, ошибок {failed}"
     )
@@ -290,6 +292,10 @@ async def cmd_broadcast(message: Message, bot: Bot) -> None:
         await message.answer(BROADCAST_HELP)
         return
 
+    if parsed.action == "unsupported_filter":
+        await message.answer(BROADCAST_UNSUPPORTED_FILTER)
+        return
+
     if parsed.action == "test":
         ok = await send_broadcast_preview_to_admin(bot, message.from_user.id, parsed.text)
         await message.answer(
@@ -344,14 +350,31 @@ async def cb_admin_hint(callback: CallbackQuery) -> None:
         return
     hint = (callback.data or "").removeprefix("admin:hint:")
     if hint == "userinfo":
-        msg = "/userinfo ID или ответ + /userinfo"
-    elif hint == "broadcast":
-        msg = "/broadcast [активные|pro|free] текст"
-    elif hint == "find":
-        msg = "/userfind 123456 — поиск ID"
-    else:
-        msg = "—"
-    await callback.answer(msg, show_alert=True)
+        await callback.answer()
+        await callback.message.answer(
+            "👤 <b>Карточка пользователя</b>\n\n"
+            "• <code>/userinfo 123456789</code> — по Telegram ID\n"
+            "• Ответь на сообщение пользователя + <code>/userinfo</code>\n\n"
+            "Или кнопка «🕐 Недавние» — список с быстрым переходом."
+        )
+        return
+    if hint == "broadcast":
+        await callback.answer()
+        await callback.message.answer(
+            "📢 <b>Рассылка</b>\n\n"
+            f"{BROADCAST_HELP}\n\n"
+            "Пример: <code>/broadcast test Привет</code> — превью себе."
+        )
+        return
+    if hint == "find":
+        await callback.answer()
+        await callback.message.answer(
+            "🔍 <b>Поиск пользователя</b>\n\n"
+            "<code>/userfind 123456</code> — по фрагменту Telegram ID (от 3 цифр).\n"
+            "В результатах — кнопки для карточки."
+        )
+        return
+    await callback.answer("—", show_alert=True)
 
 
 @router.callback_query(F.data.startswith("admin:userinfo:"))
@@ -398,7 +421,7 @@ async def cb_broadcast_filter(callback: CallbackQuery) -> None:
         format_broadcast_preview(pending.text, total, filter=filt),
         reply_markup=broadcast_preview_keyboard(current=filt),
     )
-    await callback.answer(f"Фильтр: {filt.value}")
+    await callback.answer(f"Фильтр: {broadcast_filter_label(filt)}")
 
 
 @router.callback_query(F.data == "admin:bcast:self")
@@ -473,21 +496,23 @@ async def cb_adminmode_run_cmd(callback: CallbackQuery, bot: Bot) -> None:
         return
 
     cmd = (callback.data or "").removeprefix("adminmode:cmd:")
+    actor_id = callback.from_user.id
     await callback.answer()
     if cmd == "health":
         from bot.handlers.health import cmd_health
 
-        await cmd_health(callback.message, bot)
+        await cmd_health(callback.message, bot, actor_id=actor_id)
     elif cmd == "sysinfo":
-        await cmd_sysinfo(callback.message, bot)
+        await cmd_sysinfo(callback.message, bot, actor_id=actor_id)
     elif cmd == "update":
-        await cmd_update(callback.message)
+        await cmd_update(callback.message, actor_id=actor_id)
 
 
 @router.message(Command("sysinfo"))
-async def cmd_sysinfo(message: Message, bot: Bot) -> None:
-    if not is_bot_admin(message.from_user.id):
-        await message.answer(format_bot_admin_denied(message.from_user.id))
+async def cmd_sysinfo(message: Message, bot: Bot, *, actor_id: int | None = None) -> None:
+    uid = actor_id if actor_id is not None else message.from_user.id
+    if not is_bot_admin(uid):
+        await message.answer(format_bot_admin_denied(uid))
         return
 
     me = await bot.get_me()
@@ -503,22 +528,26 @@ async def cmd_sysinfo(message: Message, bot: Bot) -> None:
     ffmpeg_ok = is_ffmpeg_available()
     stt_chain = describe_stt_backends()
     sha_line = await format_deploy_line()
-    mode_line = "🛠 admin-tools: <b>вкл</b>"
+    jobs = count_scheduled_reminder_jobs()
 
     await message.answer(
         "🛠 <b>Системная статистика</b>\n\n"
-        f"Версия: <b>{__version__}</b>\n"
+        "<b>Бот</b>\n"
+        f"· Версия <b>{__version__}</b>\n"
         f"{sha_line}"
-        f"Аптайм: <b>{format_uptime(uptime_seconds())}</b>\n"
-        f"{mode_line}\n"
-        f"Пользователей: <b>{users_count}</b>\n"
-        f"Напоминаний всего: <b>{reminders_total}</b>\n"
-        f"Активных: <b>{reminders_active}</b>\n"
-        f"Задач в планировщике: <b>{count_scheduled_reminder_jobs()}</b>\n"
-        f"{privacy_line}\n\n"
-        f"ffmpeg: <b>{'да' if ffmpeg_ok else 'нет'}</b>\n"
-        f"STT: <code>{stt_chain}</code>",
-        reply_markup=menu_keyboard_for_chat(message.chat.id, message.from_user.id),
+        f"· Аптайм <b>{format_uptime(uptime_seconds())}</b>\n"
+        "· Режим админа <b>вкл</b>\n\n"
+        "<b>Данные</b>\n"
+        f"· Пользователей <b>{users_count}</b>\n"
+        f"· Напоминаний <b>{reminders_total}</b> "
+        f"(активных <b>{reminders_active}</b>)\n"
+        f"· В планировщике <b>{jobs}</b>\n\n"
+        "<b>Группы</b>\n"
+        f"· {privacy_line}\n\n"
+        "<b>Голос и медиа</b>\n"
+        f"· Конвертация аудио <b>{'да' if ffmpeg_ok else 'нет'}</b>\n"
+        f"· Распознавание речи {stt_chain}",
+        reply_markup=menu_keyboard_for_chat(message.chat.id, uid),
     )
 
 
@@ -537,9 +566,10 @@ async def cmd_setavatar(message: Message, bot: Bot) -> None:
 
 
 @router.message(Command("update"))
-async def cmd_update(message: Message) -> None:
-    if not is_bot_admin(message.from_user.id):
-        await message.answer(format_bot_admin_denied(message.from_user.id))
+async def cmd_update(message: Message, *, actor_id: int | None = None) -> None:
+    uid = actor_id if actor_id is not None else message.from_user.id
+    if not is_bot_admin(uid):
+        await message.answer(format_bot_admin_denied(uid))
         return
 
     from bot.services.deploy_meta import read_deploy_sha

@@ -65,12 +65,12 @@ async def extract_audio_from_video(video_path: Path) -> Path:
 def describe_stt_backends() -> str:
     parts: list[str] = []
     if settings.groq_api_key:
-        parts.append(f"Groq ({settings.groq_whisper_model})")
+        parts.append(f"облако · <code>{settings.groq_whisper_model}</code>")
     if settings.local_whisper_enabled:
-        parts.append(f"Whisper local ({settings.whisper_model})")
+        parts.append(f"локально · <code>{settings.whisper_model}</code>")
     if settings.use_yandex_stt and settings.yandex_api_key and settings.yandex_folder_id:
-        parts.append("Yandex")
-    return " → ".join(parts) if parts else "не настроено (нужен GROQ_API_KEY)"
+        parts.append("Яндекс")
+    return " → ".join(parts) if parts else "не настроено"
 
 
 async def transcribe_audio(audio_path: Path, language: str = "ru") -> str:

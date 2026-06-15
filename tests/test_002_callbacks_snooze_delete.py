@@ -102,7 +102,12 @@ async def test_snooze_apply_reschedules(patched_db, monkeypatch):
     assert updated.next_run_at is not None
     assert len(scheduled) == 1
     body = callback.message.edit_text.await_args[0][0]
-    assert "Отложено" in body
+    assert "Принято" in body
+    markup = callback.message.edit_text.await_args.kwargs.get("reply_markup")
+    labels = [btn.text for row in markup.inline_keyboard for btn in row]
+    assert "✅ Готово" not in labels
+    assert "✅ Выполнено" not in labels
+    assert "⏰ Ещё раз отложить" in labels
     clear_picker(user_id)
 
 

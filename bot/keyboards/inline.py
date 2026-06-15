@@ -74,7 +74,25 @@ def reminder_actions_keyboard(reminder_id: int) -> InlineKeyboardMarkup:
         inline_keyboard=[
             [
                 InlineKeyboardButton(text="⏰ Отложить", callback_data=f"szm:{reminder_id}"),
-                InlineKeyboardButton(text="✅ Готово", callback_data=f"done:{reminder_id}"),
+                InlineKeyboardButton(text="✅ Выполнено", callback_data=f"done:{reminder_id}"),
+            ],
+            [
+                InlineKeyboardButton(text="✏️ Изменить", callback_data=f"edit:{reminder_id}"),
+                InlineKeyboardButton(text="🗑 Удалить", callback_data=f"del_confirm:{reminder_id}"),
+            ],
+        ]
+    )
+
+
+def snoozed_ack_keyboard(reminder_id: int) -> InlineKeyboardMarkup:
+    """После откладывания — без «Готово», чтобы не путать с подтверждением snooze."""
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                    text="⏰ Ещё раз отложить",
+                    callback_data=f"szm:{reminder_id}",
+                ),
             ],
             [
                 InlineKeyboardButton(text="✏️ Изменить", callback_data=f"edit:{reminder_id}"),

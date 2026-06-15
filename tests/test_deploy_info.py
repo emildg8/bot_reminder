@@ -26,9 +26,8 @@ async def test_format_deploy_line_local_only(monkeypatch):
         AsyncMock(return_value=None),
     )
     line = await format_deploy_line()
-    assert "Deploy:" in line
+    assert "Сборка" in line
     assert "abcdef1" in line
-    assert "—" in line
 
 
 @pytest.mark.asyncio
@@ -44,6 +43,19 @@ async def test_format_deploy_line_both_shas(monkeypatch):
     line = await format_deploy_line()
     assert "1111111" in line
     assert "2222222" in line
+    assert "репозитории" in line
+
+
+@pytest.mark.asyncio
+async def test_format_deploy_line_up_to_date(monkeypatch):
+    sha = "aaaaaaaaaaaaaaaa"
+    monkeypatch.setattr("bot.services.deploy_info.read_deploy_sha", lambda: sha)
+    monkeypatch.setattr(
+        "bot.services.deploy_info.fetch_remote_sha",
+        AsyncMock(return_value=sha),
+    )
+    line = await format_deploy_line()
+    assert "актуальна" in line
 
 
 def test_format_startup_admin_message(monkeypatch):

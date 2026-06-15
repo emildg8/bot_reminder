@@ -18,9 +18,9 @@ def format_group_privacy_admin_warning(*, can_read_all_group_messages: bool | No
 
 def format_group_privacy_status(*, can_read_all_group_messages: bool | None) -> str:
     if can_read_all_group_messages is True:
-        return "Конфиденциальность: <b>выкл</b> (ручной @ доходит)"
+        return "Конфиденциальность <b>выкл</b> — ручной @ доходит"
     if can_read_all_group_messages is False:
-        return "Конфиденциальность: <b>вкл</b> — /remind или @ из списка"
+        return "Конфиденциальность <b>вкл</b> — только /remind или @ из списка"
     return "Конфиденциальность: <b>?</b>"
 
 

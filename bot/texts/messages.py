@@ -217,7 +217,7 @@ def format_group_status_cheat_sheet(bot_username: str | None = None) -> str:
         f"• {at} + @user + фраза · ответ + /remind\n"
         f"• Подтверждение — в личке · срабатывание — здесь\n"
         f"• <code>/edit</code> · <code>/delete N yes</code>\n"
-        f"• ⏰ Отложить / ✅ Готово — в личке после напоминания"
+        f"• ⏰ Отложить / ✅ Выполнено — в личке после напоминания"
     )
 
 
@@ -232,7 +232,7 @@ def format_group_commands_hint(bot_username: str | None = None) -> str:
         f"• {at} <b>из списка</b> + @user или <b>имя</b> (тап в @) + фраза "
         f"(<code>{at}@user</code>, <code>{at} + @user</code>, <code>{at} Имя …</code>)\n"
         "Несколько @user — выбор ближайшего к времени; в группе — превью до confirm.\n"
-        "⏰ Отложить и ✅ Готово — кнопки в личке с ботом после срабатывания.\n\n"
+        "⏰ Отложить и ✅ Выполнено — кнопки в личке с ботом после срабатывания.\n\n"
         "📋 /list · ❓ /help · 🕐 /timezone · 📡 /status"
     )
 
@@ -437,7 +437,7 @@ CREATE_WIZARD_PROMPT = (
 )
 
 COLLECTIVE_SNOOZE_SUFFIX = (
-    "\n\n<i>⏰ Отложить · ✅ Готово — кнопки в личке после срабатывания</i>"
+    "\n\n<i>⏰ Отложить · ✅ Выполнено — кнопки в личке после срабатывания</i>"
 )
 
 EDIT_HINT = (
@@ -706,7 +706,15 @@ def format_collective_dm_fired(reminder_id: int, text: str) -> str:
     short = text if len(text) <= 50 else text[:47] + "…"
     return (
         f"⏰ <b>{short}</b>\n"
-        f"<i>Отложить · Готово — кнопки ниже</i>"
+        f"<i>Отложить или отметить выполненным — кнопки ниже</i>"
+    )
+
+
+def format_snoozed_ack(*, when: str, text: str) -> str:
+    return (
+        "✅ <b>Принято!</b> Напоминание перенесено.\n\n"
+        f"⏰ Следующий раз: <b>{when}</b>\n"
+        f"📝 {text}"
     )
 
 
@@ -898,7 +906,7 @@ def format_status(
 
 def format_admin_mode_ack(*, admin_tools: bool) -> str:
     if admin_tools:
-        return "✅ <b>Режим администратора</b> — инструменты ops включены."
+        return "✅ <b>Режим администратора</b> — служебные инструменты включены."
     return "✅ <b>Режим пользователя</b> — тестируешь бота как обычный аккаунт."
 
 
@@ -908,8 +916,9 @@ def format_admin_mode_status(*, admin_tools: bool) -> str:
             "🛠 <b>Режим администратора</b>\n\n"
             "<b>Сейчас доступно</b>\n"
             "• <code>/admin</code> — панель · кнопка 🎛 ниже\n"
-            "• /health · /sysinfo · /userinfo · /admins\n"
-            "• /update · /broadcast\n"
+            "• <code>/health</code> — диагностика · <code>/sysinfo</code> — система\n"
+            "• <code>/userinfo</code> — карточка пользователя · <code>/admins</code>\n"
+            "• <code>/update</code> — обновление · <code>/broadcast</code> — рассылка\n"
             "• В группах — /pause и /clear без админа чата\n\n"
             "Проверить UX пользователя: кнопка «👤 Как пользователь» внизу "
             "или <code>/adminmode user</code>"
@@ -917,10 +926,10 @@ def format_admin_mode_status(*, admin_tools: bool) -> str:
     return (
         "👤 <b>Режим пользователя</b>\n\n"
         "<b>Сейчас как у обычного аккаунта</b>\n"
-        "• Админ-команды скрыты (попробуй /health — подсказка)\n"
+        "• Служебные команды скрыты (попробуй /health — подсказка)\n"
         "• В группах — только свои напоминания\n\n"
         "<code>/adminmode</code> и кнопка «🛠 Режим админа» всегда под рукой.\n"
-        "Ops-уведомления о падении бота приходят в любом режиме."
+        "Уведомления о падении бота приходят в любом режиме."
     )
 
 
@@ -944,5 +953,5 @@ def format_admin_help_footer(*, admin_tools: bool) -> str:
 
 def format_ping_admin_suffix(*, admin_tools: bool) -> str:
     if admin_tools:
-        return " · 🛠 admin"
-    return " · 👤 user-test"
+        return " · 🛠 админ"
+    return " · 👤 тест (как пользователь)"

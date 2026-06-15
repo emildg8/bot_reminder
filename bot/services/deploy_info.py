@@ -20,4 +20,13 @@ async def format_deploy_line() -> str:
         return ""
     local_label = local_sha[:7] if local_sha else "—"
     remote_label = remote_sha[:7] if remote_sha else "—"
-    return f"Deploy: <code>{local_label}</code> → GitHub <code>{remote_label}</code>\n"
+    if local_sha and remote_sha and local_sha == remote_sha:
+        return f"· Сборка <code>{local_label}</code> · <b>актуальна</b>\n"
+    if local_sha and remote_sha:
+        return (
+            f"· Сборка <code>{local_label}</code> · "
+            f"в репозитории <code>{remote_label}</code>\n"
+        )
+    if local_sha:
+        return f"· Сборка <code>{local_label}</code>\n"
+    return f"· В репозитории <code>{remote_label}</code>\n"

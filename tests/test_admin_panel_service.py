@@ -5,6 +5,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 from bot.services.admin_panel import (
     BroadcastFilter,
+    broadcast_filter_label,
     build_userinfo_reply,
     count_broadcast_recipients,
     fetch_recent_users,
@@ -72,7 +73,7 @@ async def test_recent_users_and_find(patched_db):
 async def test_broadcast_recipient_counts(patched_db):
     await get_or_create_user(patched_db, 900003, "Europe/Moscow")
     assert await count_broadcast_recipients(BroadcastFilter.ALL) >= 1
-    assert await count_broadcast_recipients(BroadcastFilter.FREE) >= 1
+    assert await count_broadcast_recipients(BroadcastFilter.ACTIVE) >= 0
 
 
 @pytest.mark.asyncio
@@ -98,6 +99,18 @@ def test_parse_target_from_reply():
     msg.reply_to_message = MagicMock()
     msg.reply_to_message.from_user = MagicMock(id=12345, is_bot=False)
     assert parse_target_telegram_id(msg) == 12345
+
+
+def test_parse_broadcast_unsupported_free_filter():
+    msg = MagicMock()
+    msg.text = "/broadcast free текст"
+    parsed = parse_broadcast_message(msg)
+    assert parsed is not None
+    assert parsed.action == "unsupported_filter"
+
+
+def test_broadcast_filter_label_active():
+    assert broadcast_filter_label(BroadcastFilter.ACTIVE) == "с активными напоминаниями"
 
 
 def test_parse_broadcast_send_with_filter():

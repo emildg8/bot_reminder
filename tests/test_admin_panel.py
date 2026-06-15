@@ -102,13 +102,13 @@ async def test_broadcast_test_to_self(monkeypatch):
     assert "себе" in message.answer.await_args[0][0].lower() or "Пример" in message.answer.await_args[0][0]
 
 
-def test_parse_broadcast_active_filter():
+def test_parse_broadcast_unsupported_pro_filter():
     msg = MagicMock()
     msg.text = "/broadcast pro Скидка"
     parsed = parse_broadcast_message(msg)
     assert parsed is not None
-    assert parsed.filter == BroadcastFilter.PRO
-    assert parsed.text == "Скидка"
+    assert parsed.action == "unsupported_filter"
+    assert parsed.text == "pro Скидка"
 
 
 def test_format_broadcast_preview_truncates():

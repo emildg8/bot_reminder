@@ -173,4 +173,4 @@ async def test_done_reminder_deactivates(patched_db, monkeypatch):
     updated = await get_reminder(patched_db, reminder.id)
     assert updated is not None
     assert updated.is_active is False
-    callback.message.edit_text.assert_awaited_with("✅ Готово. Напоминание закрыто.")
+    callback.message.edit_text.assert_awaited_with("✅ Выполнено. Напоминание закрыто.")
